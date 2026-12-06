@@ -1,0 +1,30 @@
+[33mc8f6e04[m[33m ([m[1;31morigin/main[m[33m, [m[1;31morigin/HEAD[m[33m, [m[1;32mmain[m[33m)[m refs/heads/main@{0}: pull: fast-forward
+[33mc8f6e04[m[33m ([m[1;31morigin/main[m[33m, [m[1;31morigin/HEAD[m[33m, [m[1;32mmain[m[33m)[m refs/remotes/origin/HEAD@{0}: remote set-head
+[33mb413779[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mAnkit@0015[m[33m, [m[1;31morigin/frontend-updates[m[33m, [m[1;31morigin/Ankit@0015[m[33m, [m[1;32mfrontend-updates[m[33m)[m refs/remotes/origin/Ankit@0015@{0}: update by push
+[33mb413779[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mAnkit@0015[m[33m, [m[1;31morigin/frontend-updates[m[33m, [m[1;31morigin/Ankit@0015[m[33m, [m[1;32mfrontend-updates[m[33m)[m refs/heads/Ankit@0015@{0}: merge frontend-updates: Fast-forward
+[33mb413779[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mAnkit@0015[m[33m, [m[1;31morigin/frontend-updates[m[33m, [m[1;31morigin/Ankit@0015[m[33m, [m[1;32mfrontend-updates[m[33m)[m HEAD@{0}: merge frontend-updates: Fast-forward
+[33m1d31eb2[m HEAD@{1}: checkout: moving from frontend-updates to Ankit@0015
+[33mb413779[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mAnkit@0015[m[33m, [m[1;31morigin/frontend-updates[m[33m, [m[1;31morigin/Ankit@0015[m[33m, [m[1;32mfrontend-updates[m[33m)[m HEAD@{2}: checkout: moving from test_Ankit to frontend-updates
+[33m8b07641[m[33m ([m[1;32mtest_Ankit[m[33m)[m refs/heads/test_Ankit@{0}: commit: Update PrepVault features and functionality
+[33m8b07641[m[33m ([m[1;32mtest_Ankit[m[33m)[m HEAD@{3}: commit: Update PrepVault features and functionality
+[33mc8f6e04[m[33m ([m[1;31morigin/main[m[33m, [m[1;31morigin/HEAD[m[33m, [m[1;32mmain[m[33m)[m refs/heads/test_Ankit@{1}: pull origin main: Fast-forward
+[33mc8f6e04[m[33m ([m[1;31morigin/main[m[33m, [m[1;31morigin/HEAD[m[33m, [m[1;32mmain[m[33m)[m refs/remotes/origin/main@{0}: pull origin main: fast-forward
+[33mc8f6e04[m[33m ([m[1;31morigin/main[m[33m, [m[1;31morigin/HEAD[m[33m, [m[1;32mmain[m[33m)[m HEAD@{4}: pull origin main: Fast-forward
+[33m3978e95[m[33m ([m[1;31morigin/test_Ankit[m[33m)[m refs/remotes/origin/HEAD@{1}: remote set-head
+[33m3978e95[m[33m ([m[1;31morigin/test_Ankit[m[33m)[m refs/remotes/origin/HEAD@{2}: remote set-head
+[33m3978e95[m[33m ([m[1;31morigin/test_Ankit[m[33m)[m refs/remotes/origin/test_Ankit@{0}: update by push
+[33m3978e95[m[33m ([m[1;31morigin/test_Ankit[m[33m)[m refs/heads/test_Ankit@{2}: branch: Created from main
+[33m3978e95[m[33m ([m[1;31morigin/test_Ankit[m[33m)[m HEAD@{5}: checkout: moving from main to test_Ankit
+[33m3978e95[m[33m ([m[1;31morigin/test_Ankit[m[33m)[m refs/heads/main@{1}: pull origin main: Fast-forward
+[33m3978e95[m[33m ([m[1;31morigin/test_Ankit[m[33m)[m HEAD@{6}: pull origin main: Fast-forward
+[33m3978e95[m[33m ([m[1;31morigin/test_Ankit[m[33m)[m refs/remotes/origin/HEAD@{3}: remote set-head
+[33m2a160c9[m[33m ([m[1;31morigin/connectF-B[m[33m)[m refs/remotes/origin/connectF-B@{0}: fetch --progress --prune --recurse-submodules=on-demand -- origin: fast-forward
+[33m3978e95[m[33m ([m[1;31morigin/test_Ankit[m[33m)[m refs/remotes/origin/main@{1}: fetch --progress --prune --recurse-submodules=on-demand -- origin: fast-forward
+[33m106c6c9[m[33m ([m[1;32mfeature/admin-question-management[m[33m)[m refs/remotes/origin/main@{2}: update by push
+[33m106c6c9[m[33m ([m[1;32mfeature/admin-question-management[m[33m)[m refs/heads/main@{2}: merge feature/admin-question-management: Fast-forward
+[33m106c6c9[m[33m ([m[1;32mfeature/admin-question-management[m[33m)[m HEAD@{7}: merge feature/admin-question-management: Fast-forward
+[33m2088c6c[m refs/heads/main@{3}: pull --tags origin main: Fast-forward
+[33m2088c6c[m HEAD@{8}: pull --tags origin main: Fast-forward
+[33ma28474f[m HEAD@{9}: checkout: moving from feature/admin-question-management to main
+[33m106c6c9[m[33m ([m[1;32mfeature/admin-question-management[m[33m)[m refs/heads/feature/admin-question-management@{0}: pull --rebase origin main (finish): refs/heads/feature/admin-question-management onto 2088c6c0f0328983c58ff0d34964d2776909de73
+[33m2088c6c[m refs/remotes/origin/main@{3}: pull --rebase origin main: fast-forward
