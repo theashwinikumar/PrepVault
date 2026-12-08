@@ -48,6 +48,15 @@ export default defineConfig({
     },
   },
 
+  preview: {
+    proxy: {
+      '/api': {
+        target: process.env.PREVIEW_API_TARGET || 'https://prepvault-backend-ojpk.onrender.com',
+        changeOrigin: true,
+      },
+    },
+  },
+
   build: {
     outDir: fileURLToPath(
       new URL('../dist', import.meta.url)

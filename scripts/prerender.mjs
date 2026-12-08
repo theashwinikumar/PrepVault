@@ -9,7 +9,7 @@
  * entire SEO surface was invisible to anything but a JS-executing crawler.
  *
  * Runs AFTER `vite build`, against the built dist/index.html as its template.
- * Data comes from data/backend (questions) and MongoDB (cached answers, if
+ * Data comes from frontend/src/data (questions) and MongoDB (cached answers, if
  * MONGODB_URI is set -- answers are skipped gracefully when it is not, so the
  * build still works without database access).
  *
@@ -84,8 +84,8 @@ function readJson(rel) {
   return existsSync(full) ? JSON.parse(readFileSync(full, 'utf8')) : [];
 }
 
-const techRaw = readJson('data/backend/interview_questions_combined.json');
-const hrRaw = readJson('data/backend/hr_questions_company_wise.json');
+const techRaw = readJson('frontend/src/data/questions.json');
+const hrRaw = readJson('frontend/src/data/hr_questions.json');
 
 // The free-tier sample sizes must match the server's, or prerendered pages
 // would show a different amount of content than the live API returns for the

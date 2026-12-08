@@ -1,6 +1,6 @@
 # Placement form assistant
 
-The current /share-experience form still previews FormData from the existing controls. Students can complete the form manually, or describe their experience, choose Fill empty fields, review the populated controls and then preview. Dictation uses the same editable narrative as typing. Autofill only uses supported passages from the narrative and explicitly mentioned online assessment sections. Details without a corresponding form field remain in the narrative. The assistant does not persist a narrative, upload attachments, or submit a Google Form.
+The /share-experience form previews the student’s own words alongside any fields they choose to fill. A short recollection alone is sufficient. Students can complete the form manually, or describe their experience, choose Fill empty fields, review the populated controls and then preview. Dictation uses the same editable narrative as typing. Autofill only uses supported passages from the narrative and explicitly mentioned online assessment sections. Details without a corresponding form field remain in the narrative. The assistant does not persist a narrative, upload attachments, or submit a Google Form.
 
 ## Recovery and files
 
@@ -44,4 +44,14 @@ The historical placement_extraction.py produced editorial candidates. The new ap
 
 Run `python -m unittest discover -s tests` in fastapi_backend. The tests need a syntactically valid DATABASE_URL for module initialization. With Vite running, install Playwright in a development environment, install its Chromium browser, set VOICE_BROWSER_URL to the local /share-experience URL, and run `python tests/assistant_browser.py`. The browser tests use synthetic microphone input and controlled service responses.
 
-When ready to release, apply the quota migration if missing, configure the server-only variables in Render and release FastAPI first. Verify /api/voice/limits at Render. Release the Vercel frontend with the existing /api/:path* rewrite pointing to Render, microphone=(self), and /placement-recorder.js served as JavaScript. The working Render proxy fix predates this branch and was uncommitted in the checkout; include it when preparing a release. Keep VITE_API_BASE_URL empty for the same-origin production proxy. Verify /api/voice/limits, /api/questions/?limit=1, and a short test recording from the Vercel origin. Real-device microphone and multilingual accuracy require consented recordings.
+When ready to release, apply the quota migration if missing, configure the server-only variables in Render and release FastAPI first. Verify /api/voice/limits at Render. Release the Vercel frontend with the existing /api/:path* rewrite pointing to Render, microphone=(self), and /placement-recorder.js served as JavaScript. The production preview and Vercel both proxy /api to the Render service by default. To test a built frontend against a local backend in PowerShell, set `$env:PREVIEW_API_TARGET="http://127.0.0.1:8000"` before `npm run preview`. Keep VITE_API_BASE_URL empty for the same-origin production proxy. Verify /api/voice/limits, /api/questions/?limit=1, and a short test recording from the Vercel origin. Real-device microphone and multilingual accuracy require consented recordings.
+
+## Verification record
+
+The configured Supabase database has migration `20261130000000_voice_usage`. Row-level security and revoked table privileges for anonymous and authenticated clients were verified. An isolated quota test confirmed HTTP 429 at the configured limit.
+
+The built preview on port 4173 returned questions, subjects, topics, companies and overview statistics. A browser captured synthetic English speech, sent it through the real Whisper and text models, populated editable fields and displayed the student’s original description on manual preview. Live Hindi and Hinglish text samples returned grounded suggestions. Extraction can miss a field, so the full narrative remains available for review.
+
+Nine backend tests passed. Browser checks with simulated microphone input and mocked provider responses covered desktop and mobile layouts, permission denial, cancellation, retry, manual edits and narrative-only preview. Physical phones and real Hindi or Hinglish audio require a separate recording check.
+
+At verification time, the public Vercel questions endpoint returned HTTP 200. The public voice limits endpoint returned HTTP 404 on both Vercel and Render. Publishing the feature branch remains a manual release step.

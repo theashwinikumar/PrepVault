@@ -20,15 +20,11 @@ def autofill_and_preview(page):
     expect(page.get_by_text("Try later",exact=True)).to_be_visible()
     expect(technical).to_have_value("My corrected question")
     expect(page.get_by_text("Response Preview — Not Submitted")).to_have_count(0)
-    for control in page.locator("form [required]").all():
-        if control.input_value():
-            continue
-        if control.evaluate("el => el.tagName") == "SELECT":
-            control.select_option(index=1)
-        else:
-            control.fill("student@example.org" if control.get_attribute("type")=="email" else "Test")
+    narrative = page.locator('[name="experience"]').input_value()
     page.get_by_role("button",name="Preview Response").click()
-    expect(page.get_by_role("status",name="Placement experience response preview")).to_contain_text("My corrected question")
+    preview = page.get_by_role("status",name="Placement experience response preview")
+    expect(preview).to_contain_text("My corrected question")
+    expect(preview).to_contain_text(narrative)
 
 
 if __name__ == "__main__":
@@ -40,6 +36,15 @@ if __name__ == "__main__":
             check(page)
             autofill_and_preview(page)
             page.close()
+        page = browser.new_page()
+        page.goto(os.environ["VOICE_BROWSER_URL"])
+        preview_button = page.get_by_role("button", name="Preview Response")
+        preview_button.click()
+        expect(page.get_by_text("Add a recollection or a form detail to preview your response.")).to_be_visible()
+        page.locator('[name="experience"]').fill("Maybe SQL joins, exact question yaad nahi.")
+        preview_button.click()
+        expect(page.get_by_role("status", name="Placement experience response preview")).to_contain_text("Maybe SQL joins, exact question yaad nahi.")
+        page.close()
         page = browser.new_page()
         page.route("**/api/voice/limits",lambda r:r.fulfill(json={"max_seconds":120,"max_bytes":4000000}))
         page.route("**/api/voice/transcribe",lambda r:r.fulfill(status=503,json={"detail":"Provider unavailable"}))

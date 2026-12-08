@@ -1,8 +1,12 @@
 {
   "rewrites": [
     {
+      "source": "/api/:collection(questions|subjects|topics|companies|imports)",
+      "destination": "https://prepvault-backend-ojpk.onrender.com/api/:collection/"
+    },
+    {
       "source": "/api/:path*",
-      "destination": "/api/index.js"
+      "destination": "https://prepvault-backend-ojpk.onrender.com/api/:path*"
     },
     {
       "source": "/((?!api/|assets/)[^.]*)",

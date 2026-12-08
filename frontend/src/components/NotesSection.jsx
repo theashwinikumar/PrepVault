@@ -38,27 +38,22 @@ export default function NotesSection({ user }) {
   const [previewUrl, setPreviewUrl] = useState(null);
 
   const fetchNotes = useCallback(async () => {
-    try {
-      const res = await authFetch(`${API_URL}/api/notes`);
-      const data = await res.json();
-      if (data.success) {
+    return authFetch(`${API_URL}/api/notes`)
+      .then(response => response.json())
+      .then(data => {
+        if (!data.success) throw new Error(data.message || "Failed to load notes.");
         setNotes(data.data);
         setHasAccess(data.hasAccess);
         setToken(data.token || "");
         setPrice(data.price || 49);
-      } else {
-        setError(data.message || "Failed to load notes.");
-      }
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
-  }, [user.token]);
+      })
+      .catch(err => setError(err.message))
+      .finally(() => setLoading(false));
+  }, []);
 
   useEffect(() => {
     fetchNotes();
-  }, [fetchNotes]);
+  }, [fetchNotes, user.token]);
 
   // Prevent right-click and Inspect Element shortcuts
   useEffect(() => {
@@ -176,13 +171,6 @@ export default function NotesSection({ user }) {
     setDownloadingId(note._id);
     setError("");
     try {
-      // Use the proxy endpoint so pdfjs-dist fetches through our own server
-      // (avoids Cloudinary CORS restrictions on direct CDN URLs)
-      const proxyUrl = `${API_URL}/api/notes/${note._id}/proxy`;
-      // Pass the auth token as a query param for the proxy fetch (pdfjs-dist
-      // doesn't support custom headers, but our proxy endpoint uses verifyToken
-      // which reads from Authorization header — so we pass the token in-band
-      // by just setting previewUrl to a special object with the id and token)
       setPreviewUrl({ noteId: note._id, token: user.token });
     } catch (err) {
       setError(err.message);
@@ -428,7 +416,7 @@ export default function NotesSection({ user }) {
                 </p>
               </div>
             ) : (
-              <PdfViewer noteId={previewUrl.noteId} token={previewUrl.token} apiUrl={API_URL} />
+              <PdfViewer key={JSON.stringify([previewUrl.noteId, previewUrl.token])} noteId={previewUrl.noteId} token={previewUrl.token} apiUrl={API_URL} />
             )}
           </div>
         </div>
@@ -446,9 +434,6 @@ function PdfViewer({ noteId, token, apiUrl }) {
   useEffect(() => {
     if (!noteId || !token) return;
     let isMounted = true;
-    setLoading(true);
-    setViewError("");
-    setPdf(null);
 
     const loadPdf = async () => {
       try {

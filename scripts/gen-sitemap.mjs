@@ -36,11 +36,11 @@ function readJson(relPath) {
 }
 
 const tech = readJson(
-  'data/backend/interview_questions_combined.json'
+  'frontend/src/data/questions.json'
 );
 
 const hr = readJson(
-  'data/backend/hr_questions_company_wise.json'
+  'frontend/src/data/hr_questions.json'
 );
 
 // Static routes

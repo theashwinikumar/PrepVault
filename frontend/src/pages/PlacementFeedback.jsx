@@ -39,6 +39,7 @@ const PREVIEW_GROUPS = [
   {
     title: "Placement Experience",
     fields: [
+      ["experience", "In your own words"],
       ["onlineSections", "Online assessment sections"],
       ["aptitudeQuestions", "Aptitude / reasoning / verbal questions"],
       ["jamDetails", "JAM session"],
@@ -74,14 +75,13 @@ const PREVIEW_GROUPS = [
   },
 ];
 
-function TextField({ name, label, type = "text", required = false, placeholder }) {
+function TextField({ name, label, type = "text", placeholder }) {
   return (
     <label className="block text-sm font-medium text-slate-700">
-      {label}{required && <span className="text-rose-600"> *</span>}
+      {label}
       <input
         name={name}
         type={type}
-        required={required}
         placeholder={placeholder}
         maxLength={name === "email" ? 150 : 200}
         className={inputClass}
@@ -90,13 +90,12 @@ function TextField({ name, label, type = "text", required = false, placeholder }
   );
 }
 
-function TextArea({ name, label, required = false, placeholder = "Write NA if not applicable" }) {
+function TextArea({ name, label, placeholder = "Share what you remember" }) {
   return (
     <label className="block text-sm font-medium text-slate-700">
-      {label}{required && <span className="text-rose-600"> *</span>}
+      {label}
       <textarea
         name={name}
-        required={required}
         rows={4}
         maxLength={6000}
         placeholder={placeholder}
@@ -106,12 +105,12 @@ function TextArea({ name, label, required = false, placeholder = "Write NA if no
   );
 }
 
-function SelectField({ name, label, options, required = false }) {
+function SelectField({ name, label, options }) {
   return (
     <label className="block text-sm font-medium text-slate-700">
-      {label}{required && <span className="text-rose-600"> *</span>}
-      <select name={name} required={required} defaultValue="" className={inputClass}>
-        <option value="" disabled>Select an option</option>
+      {label}
+      <select name={name} defaultValue="" className={inputClass}>
+        <option value="">Select an option</option>
         {options.map((option) => (
           <option key={option} value={option}>{option}</option>
         ))}
@@ -148,6 +147,7 @@ export default function PlacementFeedback() {
       : "/";
 
   const [preview, setPreview] = useState(null);
+  const [previewError, setPreviewError] = useState("");
   const [documentFile, setDocumentFile] = useState(null);
   const [fileError, setFileError] = useState("");
 
@@ -182,6 +182,12 @@ export default function PlacementFeedback() {
     const formData = new FormData(event.currentTarget);
     const data = Object.fromEntries(formData.entries());
     delete data.driveDocument;
+    if (!documentFile && !Object.values(data).some(value => value.trim())) {
+      setPreview(null);
+      setPreviewError("Add a recollection or a form detail to preview your response.");
+      return;
+    }
+    setPreviewError("");
     data.onlineSections = formData.getAll("onlineSections");
 
     // Frontend prototype only: no API call, upload, or persistent storage.
@@ -214,8 +220,7 @@ export default function PlacementFeedback() {
           <p className="mt-2 text-sm leading-6 text-slate-600">
             Attended a campus placement drive? Share the assessment pattern,
             interview questions, preparation links and mock interview feedback
-            to help future students. Write <strong>NA</strong> where a round was
-            not applicable.
+            to help future students. A topic or a rough recollection is enough. Skip anything you don’t remember.
           </p>
         </div>
 
@@ -266,17 +271,17 @@ export default function PlacementFeedback() {
           </section>
         )}
 
-        <PlacementAutofill form={form} />
         <form ref={form} onSubmit={handlePreview} className="space-y-6">
+          <PlacementAutofill form={form} />
           <Section number="01" title="Student and Placement Drive Details">
-            <TextField name="email" label="College Email" type="email" required placeholder="name@cmrit.ac.in" />
-            <SelectField name="branch" label="Branch" options={BRANCHES} required />
+            <TextField name="email" label="College Email" type="email" placeholder="name@cmrit.ac.in" />
+            <SelectField name="branch" label="Branch" options={BRANCHES} />
             <div className="grid gap-5 sm:grid-cols-2">
-              <TextField name="studentName" label="Student Full Name" required />
-              <TextField name="usn" label="USN / University Seat Number" required />
+              <TextField name="studentName" label="Student Full Name" />
+              <TextField name="usn" label="USN / University Seat Number" />
             </div>
-            <TextField name="companyName" label="Company / Placement Drive Name" required />
-            <TextField name="ctcOffered" label="CTC Offered" required placeholder="e.g. 6 LPA or NA" />
+            <TextField name="companyName" label="Company / Placement Drive Name" />
+            <TextField name="ctcOffered" label="CTC Offered" placeholder="e.g. 6 LPA" />
           </Section>
 
           <Section
@@ -302,10 +307,10 @@ export default function PlacementFeedback() {
                 ))}
               </div>
             </fieldset>
-            <TextArea name="aptitudeQuestions" label="Quantitative Aptitude, Reasoning and Verbal Ability Questions" required />
-            <TextArea name="jamDetails" label="JAM Session Details (including topic)" required />
-            <TextArea name="groupDiscussionDetails" label="Group Discussion Experience and Topics" required />
-            <TextArea name="hrInterviewExperience" label="Personal Interview / HR Round Experience and Questions" required />
+            <TextArea name="aptitudeQuestions" label="Quantitative Aptitude, Reasoning and Verbal Ability Questions" />
+            <TextArea name="jamDetails" label="JAM Session Details (including topic)" />
+            <TextArea name="groupDiscussionDetails" label="Group Discussion Experience and Topics" />
+            <TextArea name="hrInterviewExperience" label="Personal Interview / HR Round Experience and Questions" />
           </Section>
 
           <Section
@@ -313,9 +318,9 @@ export default function PlacementFeedback() {
             title="Technical Database"
             description="Share engineering, MBA or MCA domain questions where relevant."
           >
-            <TextArea name="technicalQuestions" label="Technical / Domain-Based Questions Asked" required />
-            <TextArea name="programmingQuestions" label="Programming / Domain-Based Questions Asked During Selection" required />
-            <TextField name="preferredLanguage" label="Preferred Programming Language (if applicable)" placeholder="e.g. Python, Java, C++ or NA" />
+            <TextArea name="technicalQuestions" label="Technical / Domain-Based Questions Asked" />
+            <TextArea name="programmingQuestions" label="Programming / Domain-Based Questions Asked During Selection" />
+            <TextField name="preferredLanguage" label="Preferred Programming Language (if applicable)" placeholder="e.g. Python, Java or C++" />
             <TextArea name="onlineExamPattern" label="Online Examination Pattern (if any)" />
           </Section>
 
@@ -345,27 +350,25 @@ export default function PlacementFeedback() {
           </Section>
 
           <Section number="05" title="Mock Interview Feedback">
-            <SelectField name="mockInterviewAttended" label="Did you attend a mock interview?" options={["Yes", "No"]} required />
-            <SelectField name="mockInterviewHelped" label="Did the college-level mock interview help you?" options={["Yes", "No", "Maybe"]} required />
+            <SelectField name="mockInterviewAttended" label="Did you attend a mock interview?" options={["Yes", "No"]} />
+            <SelectField name="mockInterviewHelped" label="Did the college-level mock interview help you?" options={["Yes", "No", "Maybe"]} />
             <SelectField
               name="mockInterviewer"
               label="Who conducted your mock interview?"
               options={["Department Faculty", "Professor of Practice", "Training Team", "Other", "NA"]}
-              required
             />
             <TextArea
               name="mockExperience"
               label="Describe Your Mock Interview Experience and Suggestions"
-              required
-              placeholder="Write NA if not applicable. You may mention trainer/faculty details optionally."
+              placeholder="Share anything you remember about the mock interview."
             />
           </Section>
 
           <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
             <p className="text-sm text-slate-600">
-              Required fields are marked with <span className="font-semibold text-rose-600">*</span>.
-              This button only previews the answers on screen; it does not submit them.
+              Preview the details you’ve entered. You can return to edit any answer.
             </p>
+            {previewError && <p role="alert" className="mt-2 text-sm text-rose-700">{previewError}</p>}
             <button
               type="submit"
               disabled={Boolean(fileError)}

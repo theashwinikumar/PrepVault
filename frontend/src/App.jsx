@@ -23,7 +23,6 @@ import NotesSection from "./components/NotesSection";
 import OffCampus from "./components/OffCampus";
 import MustRead from "./components/MustRead";
 import PlacementFeedback from "./pages/PlacementFeedback";
-import PlacementFeedback from "./pages/PlacementFeedback";
 
 import UpgradeModal, {
   LockedQuestions,
@@ -561,41 +560,6 @@ export default function App() {
     }
   };
 
-  // Google OAuth
-  useEffect(() => {
-    if (user) return;
-
-    const initGsi = () => {
-      if (window.google?.accounts?.id) {
-        const clientId =
-          import.meta.env.VITE_GOOGLE_CLIENT_ID ||
-          "671075020129-094p0idt8r9p9rr54mp0125j9l3ncqbl.apps.googleusercontent.com";
-
-        window.google.accounts.id.initialize({
-          client_id: clientId,
-          callback: handleCredentialResponse,
-        });
-
-        window.google.accounts.id.renderButton(
-          document.getElementById(
-            "google-signin-btn"
-          ),
-          {
-            theme: "outline",
-            size: "large",
-            width: "320",
-            text: "signin_with",
-            shape: "rectangular",
-          }
-        );
-      } else {
-        setTimeout(initGsi, 100);
-      }
-    };
-
-    initGsi();
-  }, [user]);
-
   async function handleCredentialResponse(response) {
     const payload = decodeJwt(response.credential);
 
@@ -667,6 +631,41 @@ export default function App() {
       );
     }
   }
+
+  // Google OAuth
+  useEffect(() => {
+    if (user) return;
+
+    const initGsi = () => {
+      if (window.google?.accounts?.id) {
+        const clientId =
+          import.meta.env.VITE_GOOGLE_CLIENT_ID ||
+          "671075020129-094p0idt8r9p9rr54mp0125j9l3ncqbl.apps.googleusercontent.com";
+
+        window.google.accounts.id.initialize({
+          client_id: clientId,
+          callback: handleCredentialResponse,
+        });
+
+        window.google.accounts.id.renderButton(
+          document.getElementById(
+            "google-signin-btn"
+          ),
+          {
+            theme: "outline",
+            size: "large",
+            width: "320",
+            text: "signin_with",
+            shape: "rectangular",
+          }
+        );
+      } else {
+        setTimeout(initGsi, 100);
+      }
+    };
+
+    initGsi();
+  }, [user]);
 
   const handleLogout = () => {
     clearSession();
@@ -757,7 +756,7 @@ export default function App() {
     try {
       Clarity.event("view_company");
       Clarity.setTag("company", company);
-    } catch (e) {
+    } catch {
       // Analytics should not interrupt navigation.
     }
 
@@ -814,7 +813,7 @@ export default function App() {
   const handleSearchSubmit = () => {
     try {
       Clarity.event("search");
-    } catch (e) {
+    } catch {
       // Analytics optional.
     }
 

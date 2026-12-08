@@ -34,28 +34,23 @@ export default function AdminPanel({ user }) {
 
   const authHeaders = { Authorization: `Bearer ${user.token}` };
 
-  const fetchNotes = useCallback(async () => {
-    try {
-      const res = await fetch(`${API_URL}/api/notes`, { headers: authHeaders });
-      const data = await res.json();
-      if (data.success) setNotes(data.data);
-    } catch (err) {
-      console.error("Failed to load notes:", err);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+  const fetchNotes = useCallback(() => {
+    return fetch(`${API_URL}/api/notes`, {
+      headers: { Authorization: `Bearer ${user.token}` },
+    })
+      .then(response => response.json())
+      .then(data => { if (data.success) setNotes(data.data); })
+      .catch(err => console.error("Failed to load notes:", err));
   }, [user.token]);
 
   // Every entitlement, paid or comped, from the subscription service. The old
   // /api/notes/admin/grants list only ever showed legacy notes-only grants, so
   // a hand-granted ₹99 pass was invisible here.
-  const fetchGrants = useCallback(async () => {
-    try {
-      const res = await authFetch(`${API_URL}/api/subscription/admin/list`);
-      const data = await res.json();
-      if (data.success) setGrants(data.data);
-    } catch (err) {
-      console.error("Failed to load grants:", err);
-    }
+  const fetchGrants = useCallback(() => {
+    return authFetch(`${API_URL}/api/subscription/admin/list`)
+      .then(response => response.json())
+      .then(data => { if (data.success) setGrants(data.data); })
+      .catch(err => console.error("Failed to load grants:", err));
   }, []);
 
   useEffect(() => {
