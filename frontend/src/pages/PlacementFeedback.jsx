@@ -1,4 +1,5 @@
-import { useState } from "react";
+import PlacementAutofill from "../components/PlacementAutofill";
+import { useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { ArrowLeft, ClipboardList, Eye, FileText, AlertCircle } from "lucide-react";
 
@@ -135,6 +136,7 @@ function Section({ number, title, description, children }) {
 }
 
 export default function PlacementFeedback() {
+  const form = useRef(null);
   const location = useLocation();
   const from = location.state?.from;
   const returnPath =
@@ -220,8 +222,8 @@ export default function PlacementFeedback() {
         <div className="mb-6 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
           <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
           <p>
-            <strong>Frontend preview only.</strong> Nothing is submitted, saved,
-            or uploaded. Please use test information instead of real personal details.
+            <strong>Frontend preview only.</strong> The final form previews your answers on this device.
+            Please use test information instead of personal details.
           </p>
         </div>
 
@@ -264,7 +266,8 @@ export default function PlacementFeedback() {
           </section>
         )}
 
-        <form onSubmit={handlePreview} className="space-y-6">
+        <PlacementAutofill form={form} />
+        <form ref={form} onSubmit={handlePreview} className="space-y-6">
           <Section number="01" title="Student and Placement Drive Details">
             <TextField name="email" label="College Email" type="email" required placeholder="name@cmrit.ac.in" />
             <SelectField name="branch" label="Branch" options={BRANCHES} required />
