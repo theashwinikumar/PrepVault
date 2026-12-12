@@ -1,0 +1,339 @@
+/* Shared lighting is painted under content and never intercepts clicks. */
+.ocean-light, .ocean-results, .ocean-filters {
+  --spring: cubic-bezier(.21, 1.48, .4, 1);
+  color: #10283b;
+}
+.ocean-light {
+  position: relative;
+  isolation: isolate;
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .ocean-light::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: radial-gradient(circle var(--radius, 240px) at var(--spot-x, 50%) var(--spot-y, 50%),
+      rgb(56 189 248 / 19%), transparent 99%);
+    opacity: 0;
+    transition: opacity .32s;
+    pointer-events: none;
+  }
+  .ocean-light:hover::before { opacity: 1; }
+}
+.ocean-hero {
+  --radius: 330px;
+  text-align: center;
+  padding: clamp(20px, 3vw, 38px) 0 24px;
+}
+.ocean-hero::before {
+  mask-image: radial-gradient(ellipse closest-side, black 30%, transparent 100%);
+}
+.ocean-hero h1 {
+  font-size: clamp(26px, 4.05vw, 53px);
+  font-weight: 700;
+  line-height: 1.18;
+  letter-spacing: -.042em;
+  text-wrap: balance;
+}
+.ocean-hero h1 > span {
+  display: inline-block;
+  animation: ocean-rise .74s cubic-bezier(.2,.75,.3,1) backwards;
+}
+.ocean-hero h1 .ocean-confidence {
+  position: relative;
+  animation-delay: .15s;
+  transition: transform .4s var(--spring);
+}
+.ocean-confidence span {
+  color: #0369a1;
+  background: linear-gradient(rgb(16 40 59 / 31%), rgb(16 40 59 / 31%)), linear-gradient(105deg, #0369a1 5%, #0284c7 28%, #0ea5e9 41%, #22d3ee 49%, #2563eb 72%, #0369a1 96%);
+  background-size: 185% 100%;
+  background-position: 45% 50%;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: ocean-tide 4.6s ease-in-out;
+}
+.ocean-confidence svg {
+  position: absolute;
+  left: 2%;
+  width: 96%;
+  top: 96%;
+  height: .35em;
+}
+.ocean-confidence path {
+  stroke-dasharray: 1;
+  animation: ocean-draw 1s .81s ease-out backwards;
+}
+.ocean-hero p {
+  color: #64748b;
+  font-size: clamp(15px, 1.35vw, 18px);
+  text-wrap: balance;
+  margin: 1.55em auto 0;
+}
+@keyframes ocean-rise {
+  from { opacity: 0; transform: translateY(17px); filter: blur(3px); }
+}
+@keyframes ocean-tide {
+  0% { background-position: 0 50%; }
+  70% { background-position: 100% 50%; }
+}
+@keyframes ocean-draw { from { stroke-dashoffset: 1; } }
+
+/* A masked, single-pass border. Each new interaction starts a fresh lap. */
+@property --ocean-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+.ocean-search {
+  background: white;
+  border-color: #e2e8f0;
+  box-shadow: 0 4px 18px rgb(16 40 59 / 4%);
+}
+.ocean-input {
+  border-radius: 16px;
+  transition: transform .46s var(--spring), box-shadow .25s;
+}
+.ocean-input::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 2px;
+  background: conic-gradient(from var(--ocean-angle), transparent 65%, #0284c7 84%, #38bdf8 93%, #22d3ee 97%, white 99%, transparent);
+  mask: linear-gradient(white 0 0) content-box exclude, linear-gradient(white 0 0);
+  opacity: 0;
+  pointer-events: none;
+  animation: ocean-lap 5s linear;
+}
+.ocean-input:hover::after { animation-name: ocean-hover-lap; }
+.ocean-input:focus-within::after { animation-name: ocean-focus-lap; }
+@keyframes ocean-lap {
+  5%, 88% { opacity: .55; }
+  to { --ocean-angle: 360deg; }
+}
+@keyframes ocean-hover-lap {
+  5%, 88% { opacity: .75; }
+  to { --ocean-angle: 360deg; }
+}
+@keyframes ocean-focus-lap {
+  5%, 88% { opacity: .85; }
+  to { --ocean-angle: 360deg; }
+}
+.ocean-input:focus-within {
+  transform: translateY(-2px) scale(1.008);
+  box-shadow: 0 6px 20px rgb(2 132 199 / 14%);
+}
+.ocean-input input {
+  border-radius: inherit;
+  font-size: 16px;
+  padding-right: 48px;
+  min-height: 48px;
+  transition: border-color .2s, box-shadow .2s;
+}
+.ocean-input input:focus { border-color: #0284c7; }
+.ocean-input input { text-overflow: ellipsis; }
+.ocean-input input::placeholder, .ocean-input kbd { color: #64748b; }
+.ocean-input .lucide-search { transition: transform .4s var(--spring), color .2s; }
+.ocean-input:focus-within .lucide-search { color: #0284c7; transform: rotate(-10deg) scale(1.18); }
+.ocean-input button {
+  color: #0369a1;
+  padding: 10px;
+  animation: ocean-clear .28s var(--spring);
+}
+@keyframes ocean-clear { from { opacity: 0; transform: scale(.7); } }
+.ocean-actions {
+  display: flex;
+  align-self: flex-end;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 2px;
+}
+.ocean-actions > button, .ocean-print {
+  align-items: center;
+  gap: 8px;
+  background: #eaf6fd;
+  color: #0369a1;
+  border: 1px solid #bae6fd;
+  padding: 0 14px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  min-height: 44px;
+}
+.ocean-view {
+  position: relative;
+  display: flex;
+  padding: 2px;
+  border-radius: 12px;
+  background: #eaf6fd;
+}
+.ocean-view::before {
+  content: "";
+  position: absolute;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: white;
+  box-shadow: 0 2px 6px rgb(16 40 59 / 12%);
+  transition: transform .38s var(--spring);
+}
+.ocean-view[data-mode=list]::before { transform: translateX(100%); }
+.ocean-view button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  color: #64748b;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  transition: color .2s, transform .18s;
+}
+.ocean-view button:is(:hover,[aria-pressed=true]) { color: #0369a1; }
+.ocean-view button:active { transform: scale(.92); }
+
+.ocean-stat {
+  --radius: 175px;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  padding: 18px;
+  border-radius: 16px;
+  border: 1px solid #bae6fd;
+  background: linear-gradient(125deg, white, #f0f9ff 58%, #e0f2fe);
+  box-shadow: 0 4px 10px rgb(3 105 161 / 5%);
+  transition: transform .4s var(--spring), border-color .22s, box-shadow .3s;
+}
+.ocean-stat > span { font-size: 14px; line-height: 1.25; font-weight: 600; }
+.ocean-stat > svg {
+  grid-area: 1 / 2 / 3 / 3;
+  align-self: start;
+  color: #0369a1;
+  background: #e0f2fe;
+  width: 40px;
+  height: 40px;
+  padding: 10px;
+  border-radius: 12px;
+  transition: transform .4s var(--spring), background .25s;
+}
+.ocean-stat strong {
+  font-size: 32px;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+  margin-top: 6px;
+}
+.ocean-stat > div {
+  grid-column: 1 / -1;
+  font-size: 13px;
+  color: #0369a1;
+  line-height: 1.45;
+  padding-top: 4px;
+}
+.ocean-stat button { font-weight: 600; text-underline-offset: 3px; }
+.ocean-results {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.ocean-results h2 { font-size: 24px; font-weight: 700; letter-spacing: -.025em; }
+.ocean-print {
+  display: inline-flex;
+  transition: transform .36s var(--spring), background-color .2s, box-shadow .2s;
+}
+.ocean-print svg { transition: transform .35s var(--spring); }
+.ocean-filters select {
+  min-height: 40px;
+  color: #10283b;
+  background-color: white;
+  font-size: 14px;
+  text-overflow: ellipsis;
+  transition: background-color .2s, border-color .2s;
+}
+.ocean-filters select:is(:hover,:focus), .ocean-filters select:has(option:checked:not([value=""],[value="all"])) {
+  background: #f0f9ff;
+  border-color: #38bdf8;
+}
+.ocean-filters button[aria-pressed] { font-size: 14px; }
+.ocean-filters button[aria-pressed]:hover { background: #f0f9ff; }
+.ocean-filters button[aria-pressed=true] { background: #e0f2fe; color: #0369a1; font-weight: 600; }
+.ocean-filters button.text-slate-400 { color: #0369a1; }
+.ocean-drawer {
+  margin: 0 0 0 auto;
+  max-height: 100dvh;
+  height: 100dvh;
+  width: min(340px, 100vw);
+  max-width: 100%;
+  border: 0;
+  padding: 0;
+  overscroll-behavior: contain;
+}
+.ocean-drawer::backdrop { background: rgb(16 40 59 / 42%); }
+.ocean-drawer :is(button, select) { min-height: 44px; font-size: 16px; }
+.ocean-drawer button[aria-label] { min-width: 44px; display: grid; place-items: center; }
+:is(.ocean-search, .ocean-filters, .ocean-stat, .ocean-results) :is(button, select):focus-visible {
+  outline: 2px solid #0369a1;
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ocean-confidence:hover { transform: translateY(-2px) scale(1.012); }
+  .ocean-stat:hover {
+    transform: translateY(-6px) scale(1.026);
+    box-shadow: 0 12px 24px rgb(2 132 199 / 14%), 0 0 10px rgb(34 211 238 / 18%);
+    border-color: #0284c7;
+  }
+  .ocean-stat:hover > svg { transform: translateY(-1px) scale(1.09); background: #bae6fd; }
+  .ocean-stat:hover button { text-decoration: underline; }
+  .ocean-print:hover {
+    transform: translateY(-2px) scale(1.02);
+    box-shadow: 0 5px 14px rgb(2 132 199 / 16%);
+    background: #e0f2fe;
+  }
+  .ocean-print:hover svg { transform: scale(1.1); }
+}
+.ocean-print:active { transform: scale(.98); }
+@media (max-width: 1023px) {
+  .ocean-actions > button { display: inline-flex; }
+}
+@media (max-width: 767px) {
+  .ocean-actions { align-self: stretch; }
+  .ocean-hero h1 { font-size: clamp(25px, 7.9vw, 42px); }
+  .ocean-hero h1 > span { display: table; margin-inline: auto; }
+  .ocean-hero { padding: 13px 0 6px; }
+  .ocean-hero p { margin-top: 22px; }
+}
+@media (max-width: 600px) {
+  .ocean-stat { padding: 12px; grid-template-columns: 1fr; align-content: start; }
+  .ocean-stat > span { font-size: 13px; min-height: 2.5em; padding-right: 32px; }
+  .ocean-stat > svg { position: absolute; top: 11px; right: 9px; width: 30px; height: 30px; padding: 6px; border-radius: 9px; }
+  .ocean-stat strong { font-size: 26px; }
+  .ocean-stat > div { font-size: 12px; }
+  .ocean-results h2 { font-size: 21px; }
+  .ocean-print { justify-content: center; width: 100%; }
+}
+@media (prefers-reduced-motion: reduce), print {
+  :is(.ocean-light, .ocean-results, .ocean-filters),
+  :is(.ocean-light, .ocean-results, .ocean-filters) *,
+  .ocean-view::before, .ocean-input::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  .ocean-stat:hover, .ocean-stat:hover > svg, .ocean-print:is(:hover,:active), .ocean-print:hover svg, .ocean-view button:active,
+  .ocean-input:focus-within, .ocean-input:focus-within .lucide-search, .ocean-confidence:hover {
+    transform: none;
+  }
+}
+@media (forced-colors: active), print {
+  .ocean-confidence span { -webkit-text-fill-color: currentColor; background: none; }
+  .ocean-view button[aria-pressed=true] { outline: 2px solid currentColor; }
+}
+@media print {
+  .ocean-light::before, .ocean-print, .ocean-confidence svg, .ocean-input::after,
+  .ocean-search, .ocean-filters, .ocean-stats,
+  .ocean-browse, .ocean-space:has(+ main .ocean-hero) { display: none !important; }
+  #main-content:has(.ocean-hero) #question-results { grid-column: 1 / -1; }
+}

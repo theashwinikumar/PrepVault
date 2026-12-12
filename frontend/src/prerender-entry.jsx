@@ -6,8 +6,6 @@
  * load directly).
  */
 export { default as AppRoutes } from "./routes/AppRoutes.jsx";
-export { seedQuestionData } from "./hooks/useQuestionData.js";
-export { slugify, groupCompanies } from "./utils/slug.js";
 
 // Re-exported so the prerenderer uses the SAME react-router module instance the
 // routes were bundled against. Importing StaticRouter separately in the script

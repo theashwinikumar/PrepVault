@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
-const technical = require('../../frontend/src/data/questions.json');
-const hr = require('../../frontend/src/data/hr_questions.json');
+const technical = require('../../archive/unverified/questions.json');
+const hr = require('../../archive/unverified/hr_questions.json');
 
 async function main() {
   const { groupCompanies, matchesSlug, slugify } = await import('../../frontend/src/utils/slug.js');
@@ -17,7 +17,7 @@ async function main() {
   const variants = groupCompanies(['PhonePe', 'PHONEPE']);
   assert.equal(variants.size, 1);
   assert.equal(variants.get('phonepe').name, 'PhonePe');
-  console.log(`Verified company routes for ${groups.size} companies.`);
+  console.log(`Verified legacy URL compatibility for ${groups.size} companies.`);
 }
 
 main().catch(error => {

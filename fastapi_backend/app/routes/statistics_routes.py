@@ -145,7 +145,7 @@ def company_question_count(
         db.query(
             Company.id,
             Company.name,
-            func.count(QuestionCompany.question_id).label(
+            func.count(Question.id).label(
                 "question_count"
             )
         )

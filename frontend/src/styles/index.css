@@ -187,3 +187,13 @@ textarea:focus-visible,
     min-height: 40px;
   }
 }
+
+@media (max-width: 639px) {
+  .record-table, .record-table tbody { display: block; }
+  .record-table thead th { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  .record-table thead th:has(input) { position: static; clip-path: none; width: auto; height: auto; }
+  .record-table thead th:has(input)::after { content: " Select all"; }
+  .record-table tbody tr { display: grid; gap: .4rem; margin-bottom: .75rem; padding: 1rem; border: 1px solid #cbd5e1; border-radius: .6rem; }
+  .record-table td[data-label] { display: grid; grid-template-columns: 5.5rem minmax(0,1fr); align-items: start; padding: .2rem 0; min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+  .record-table td[data-label]::before { content: attr(data-label); font: 500 .75rem/1.5 system-ui; color: #475569; }
+}

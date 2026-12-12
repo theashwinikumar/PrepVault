@@ -13,12 +13,7 @@ import {
   LayoutGrid,
   List,
   RotateCcw,
-  Code2,
-  FileText,
   HelpCircle,
-  ListChecks,
-  Terminal,
-  CheckSquare,
   Eye,
   X,
   AlertCircle,
@@ -32,10 +27,6 @@ import SearchBar from "../components/common/SearchBar";
 import Button from "../components/common/Button";
 import { SkeletonGrid, Spinner } from "../components/common/Loader";
 import {
-  QUESTION_TYPES,
-  DIFFICULTIES,
-  isValidQuestionType,
-  isValidDifficulty,
   formatQuestionType,
   formatDifficulty,
   fetchPublishedQuestions,
@@ -50,15 +41,21 @@ import { useProgress } from "../hooks/useProgress";
 import { COMPANY_DOMAINS } from "../utils/companyDomains";
 import { slugify } from "../utils/slug";
 
-const PAGE_SIZE = 20;
+import "./QuestionBank.css";
 
-const QUESTION_TYPE_ICONS = {
-  theory: FileText,
-  mcq: ListChecks,
-  coding: Code2,
-  output_based: Terminal,
-  multiple_select: CheckSquare,
-};
+const PAGE_SIZE = 20;
+const retiredFilters = ["difficulty", "type", "question_type", "questionType"];
+
+function OceanStat({ icon: Icon, label, value, children }) {
+  return (
+    <div className="ocean-stat ocean-light">
+      <span>{label}</span>
+      <Icon aria-hidden="true" size={20} />
+      <strong>{value}</strong>
+      <div>{children}</div>
+    </div>
+  );
+}
 
 const QUESTION_TYPE_BADGE_CLASSES = {
   theory: "bg-sky-50 text-sky-700 border border-sky-200/60",
@@ -85,15 +82,13 @@ export default function QuestionBank() {
   const companyIdParam = searchParams.get("company_id") || "";
   const legacyCompanyParam = searchParams.get("company") || "";
 
-  const rawTypeParam = searchParams.get("question_type") || searchParams.get("type") || "";
-  const selectedType = isValidQuestionType(rawTypeParam)
-    ? rawTypeParam.toLowerCase()
-    : "";
-
-  const rawDifficultyParam = searchParams.get("difficulty") || "";
-  const selectedDifficulty = isValidDifficulty(rawDifficultyParam)
-    ? rawDifficultyParam.toLowerCase()
-    : "";
+  // Old shared URLs must never apply invisible restrictions.
+  useEffect(() => {
+    if (!retiredFilters.some((key) => searchParams.has(key))) return;
+    const clean = new URLSearchParams(searchParams);
+    retiredFilters.forEach((key) => clean.delete(key));
+    setSearchParams(clean, { replace: true });
+  }, [searchParams, setSearchParams]);
 
   const selectedStatus =
     searchParams.get("bookmarks") === "true"
@@ -108,7 +103,37 @@ export default function QuestionBank() {
   // Local search input with debounce
   const [localSearch, setLocalSearch] = useState(queryParam);
   const [viewMode, setViewMode] = useState("grid"); // "grid" | "list"
-  const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
+  const filterDialog = useRef(null);
+  const bank = useRef(null);
+
+  // Delegate the glow to one listener. Only the current surface is updated.
+  useEffect(() => {
+    const root = bank.current;
+    const enabled = matchMedia("(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)");
+    let frame;
+    function move(event) {
+      const surface = event.target.closest(".ocean-light");
+      if (!surface || event.pointerType === "touch") return;
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const rect = surface.getBoundingClientRect();
+        surface.style.setProperty("--spot-x", `${(event.clientX - rect.left) * surface.offsetWidth / rect.width}px`);
+        surface.style.setProperty("--spot-y", `${(event.clientY - rect.top) * surface.offsetHeight / rect.height}px`);
+      });
+    }
+    function sync() {
+      cancelAnimationFrame(frame);
+      root.removeEventListener("pointermove", move);
+      if (enabled.matches) root.addEventListener("pointermove", move);
+    }
+    sync();
+    enabled.addEventListener("change", sync);
+    return () => {
+      cancelAnimationFrame(frame);
+      enabled.removeEventListener("change", sync);
+      root.removeEventListener("pointermove", move);
+    };
+  }, []);
   const [copiedId, setCopiedId] = useState(null);
   const [retryTick, setRetryTick] = useState(0);
 
@@ -119,6 +144,7 @@ export default function QuestionBank() {
   const [companies, setCompanies] = useState([]);
   const [overview, setOverview] = useState(null);
   const [metadataError, setMetadataError] = useState("");
+  const [metadataReady, setMetadataReady] = useState(false);
 
   // Question list state keyed by active request so loading is derived cleanly
   const [questionsState, setQuestionsState] = useState({
@@ -161,7 +187,7 @@ export default function QuestionBank() {
   );
 
   const topicMap = useMemo(() => {
-    const merged = [...allTopics, ...(subjectTopics || [])];
+    const merged = [...allTopics, ...(subjectTopics?.items || [])];
     return Object.fromEntries(merged.map((t) => [t.id, t]));
   }, [allTopics, subjectTopics]);
 
@@ -173,7 +199,7 @@ export default function QuestionBank() {
   // Topics shown in dropdown: strictly match selected subject when one is selected
   const availableTopics = useMemo(() => {
     if (selectedSubjectId) {
-      if (subjectTopics !== null) return subjectTopics;
+      if (subjectTopics?.id === selectedSubjectId) return subjectTopics.items;
       return allTopics.filter((t) => t.subject_id === selectedSubjectId);
     }
     return allTopics;
@@ -184,7 +210,6 @@ export default function QuestionBank() {
     (updates) => {
       const next = new URLSearchParams(searchParams);
       // Clean legacy params if updated via new filter controls
-      if (Object.hasOwn(updates, "question_type")) next.delete("type");
       if (Object.hasOwn(updates, "company_id")) next.delete("company");
 
       Object.entries(updates).forEach(([key, value]) => {
@@ -213,7 +238,7 @@ export default function QuestionBank() {
       }
       setSearchParams(next, { replace: true });
       if (typeof window !== "undefined") {
-        window.scrollTo({ top: 300, behavior: "smooth" });
+        window.scrollTo({ top: 300, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
       }
     },
     [searchParams, setSearchParams]
@@ -234,11 +259,14 @@ export default function QuestionBank() {
         setSubjects(Array.isArray(subjectsData) ? subjectsData : []);
         setAllTopics(Array.isArray(topicsData) ? topicsData : []);
         setCompanies(Array.isArray(companiesData) ? companiesData : []);
-        if (overviewData) setOverview(overviewData);
+        setOverview(overviewData);
+        setMetadataReady(true);
         setMetadataError("");
       })
       .catch((err) => {
         if (err?.name === "AbortError") return;
+        setMetadataReady(false);
+        setOverview(null);
         setMetadataError(err.message || "Failed to load filter options.");
       });
 
@@ -252,11 +280,11 @@ export default function QuestionBank() {
     const controller = new AbortController();
     fetchTopics({ subject_id: selectedSubjectId, signal: controller.signal })
       .then((topicsData) => {
-        setSubjectTopics(Array.isArray(topicsData) ? topicsData : []);
+        setSubjectTopics({ id: selectedSubjectId, items: Array.isArray(topicsData) ? topicsData : [] });
       })
       .catch((err) => {
         if (err?.name === "AbortError") return;
-        setSubjectTopics([]);
+        setSubjectTopics(null);
       });
 
     return () => controller.abort();
@@ -286,8 +314,6 @@ export default function QuestionBank() {
         subject_id: selectedSubjectId || undefined,
         topic_id: selectedTopicId || undefined,
         company_id: selectedCompanyId || undefined,
-        difficulty: selectedDifficulty || undefined,
-        question_type: selectedType || undefined,
         search: queryParam.trim() || undefined,
         skip: (currentPage - 1) * PAGE_SIZE,
         limit: PAGE_SIZE + 1,
@@ -297,8 +323,6 @@ export default function QuestionBank() {
       selectedSubjectId,
       selectedTopicId,
       selectedCompanyId,
-      selectedDifficulty,
-      selectedType,
       queryParam,
       currentPage,
       retryTick,
@@ -313,8 +337,6 @@ export default function QuestionBank() {
       subject_id: selectedSubjectId || undefined,
       topic_id: selectedTopicId || undefined,
       company_id: selectedCompanyId || undefined,
-      difficulty: selectedDifficulty || undefined,
-      question_type: selectedType || undefined,
       search: queryParam.trim() || undefined,
       skip: (currentPage - 1) * PAGE_SIZE,
       limit: PAGE_SIZE + 1,
@@ -345,8 +367,6 @@ export default function QuestionBank() {
     selectedSubjectId,
     selectedTopicId,
     selectedCompanyId,
-    selectedDifficulty,
-    selectedType,
     queryParam,
     currentPage,
   ]);
@@ -429,149 +449,46 @@ export default function QuestionBank() {
     Boolean(selectedSubjectId),
     Boolean(selectedTopicId),
     Boolean(selectedCompanyId),
-    Boolean(selectedType),
-    Boolean(selectedDifficulty),
     selectedStatus !== "all",
     Boolean(queryParam.trim()),
   ].filter(Boolean).length;
 
-  const totalPublishedCount = overview?.total_questions ?? questionsState.items.length;
+  const totalPublishedCount = overview?.total_questions ?? null;
   const activeCompanyName = selectedCompanyId ? companyMap[selectedCompanyId]?.name : "";
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-slate-800 font-sans flex flex-col">
+    <div className="min-h-screen bg-white text-slate-800 font-sans flex flex-col">
       <Navbar />
 
       <main
-        id="main-content"
+        id="main-content" ref={bank}
         className="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 py-6 sm:py-8 space-y-6"
       >
-        {/* Top Header & Breadcrumb */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-200/80">
-          <div>
-            <div className="flex items-center gap-2 text-xs font-medium text-slate-500 mb-1">
-              <Link to="/" className="hover:text-sky-600">
-                Home
-              </Link>
-              <span>/</span>
-              <span className="text-slate-800 font-semibold">Question Bank</span>
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
-              Placement Question Bank
-            </h1>
-            <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-              Browse, filter, search, and practice published CMRIT placement questions.
-            </p>
-          </div>
+        <header className="ocean-hero ocean-light">
+          <h1>
+            <span>Walk In Prepared.</span>{" "}
+            <span className="ocean-confidence">
+              <span>Walk Out Confident.</span>
+              <svg aria-hidden="true" viewBox="0 0 440 18" preserveAspectRatio="none">
+                <defs>
+                  <linearGradient id="confidence-stroke">
+                    <stop stopColor="#0284c7" />
+                    <stop offset="1" stopColor="#22d3ee" />
+                  </linearGradient>
+                </defs>
+                <path d="M4 15 Q195 -6 436 11" pathLength="1" stroke="url(#confidence-stroke)"
+                  strokeWidth="4" strokeLinecap="round" fill="none" />
+              </svg>
+            </span>
+          </h1>
+          <p>Real placement questions. Real interview experiences. Prepare with confidence.</p>
+        </header>
 
-          <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => window.print()}
-              leftIcon={<Printer className="w-3.5 h-3.5" />}
-              className="hidden sm:inline-flex"
-            >
-              Print Practice Sheet
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setMobileFilterOpen(true)}
-              leftIcon={<Filter className="w-3.5 h-3.5" />}
-              className="lg:hidden"
-            >
-              Filters {activeFiltersCount > 0 && `(${activeFiltersCount})`}
-            </Button>
-          </div>
-        </div>
-
-        {/* Stat Summary Cards */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-          <div className="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs flex items-center justify-between">
-            <div>
-              <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                Published Questions
-              </p>
-              <h3 className="text-xl sm:text-2xl font-bold text-slate-900 mt-1 tabular-nums">
-                {totalPublishedCount.toLocaleString()}
-              </h3>
-              <p className="text-[11px] text-sky-600 font-medium mt-0.5">
-                {overview?.total_subjects ?? subjects.length} subjects ·{" "}
-                {overview?.total_companies ?? companies.length} companies
-              </p>
-            </div>
-            <div className="w-10 h-10 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center">
-              <BookOpen className="w-5 h-5" />
-            </div>
-          </div>
-
-          <div className="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs flex items-center justify-between">
-            <div>
-              <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                Practiced & Solved
-              </p>
-              <h3 className="text-xl sm:text-2xl font-bold text-emerald-600 mt-1 tabular-nums">
-                {completed.size}
-              </h3>
-              <p className="text-[11px] text-slate-400 mt-0.5">
-                {totalPublishedCount > 0
-                  ? ((completed.size / totalPublishedCount) * 100).toFixed(1)
-                  : 0}
-                % completion
-              </p>
-            </div>
-            <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
-              <CheckCircle2 className="w-5 h-5" />
-            </div>
-          </div>
-
-          <div className="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs flex items-center justify-between">
-            <div>
-              <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                Saved For Revision
-              </p>
-              <h3 className="text-xl sm:text-2xl font-bold text-amber-600 mt-1 tabular-nums">
-                {bookmarks.size}
-              </h3>
-              <button
-                type="button"
-                onClick={() => updateFilterParams({ status: "bookmarked", bookmarks: "" })}
-                className="text-[11px] text-amber-600 font-medium hover:underline mt-0.5 inline-block"
-              >
-                View bookmarked →
-              </button>
-            </div>
-            <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
-              <Bookmark className="w-5 h-5 fill-amber-500/20" />
-            </div>
-          </div>
-
-          <div className="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs flex items-center justify-between">
-            <div>
-              <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                Showing on Page {currentPage}
-              </p>
-              <h3 className="text-xl sm:text-2xl font-bold text-indigo-600 mt-1 tabular-nums">
-                {loading ? "..." : displayedQuestions.length}
-              </h3>
-              <p className="text-[11px] text-slate-400 mt-0.5">
-                {activeFiltersCount > 0
-                  ? `${activeFiltersCount} filter${activeFiltersCount > 1 ? "s" : ""} active`
-                  : "All published items"}
-              </p>
-            </div>
-            <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
-              <Filter className="w-5 h-5" />
-            </div>
-          </div>
-        </div>
-
-        {/* Search Bar & View Controls */}
-        <div className="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs space-y-4">
+        <div className="ocean-search ocean-light rounded-2xl p-4 border space-y-4">
           <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
             <div className="flex-1">
-              <SearchBar
+              <label htmlFor="bank-search" className="mb-2 block font-bold">Search interview questions</label>
+                <SearchBar id="bank-search" className="ocean-input"
                 query={localSearch}
                 onChange={(val) => {
                   setLocalSearch(val);
@@ -586,32 +503,20 @@ export default function QuestionBank() {
               />
             </div>
 
-            <div className="flex items-center gap-2 self-end md:self-auto">
-              {/* View Toggle */}
-              <div className="flex items-center bg-slate-100 p-0.5 rounded-xl border border-slate-200">
-                <button
-                  type="button"
-                  onClick={() => setViewMode("grid")}
-                  aria-label="Grid view"
-                  className={`p-1.5 rounded-lg transition-colors ${
-                    viewMode === "grid"
-                      ? "bg-white text-sky-600 shadow-xs"
-                      : "text-slate-400 hover:text-slate-700"
-                  }`}
-                >
-                  <LayoutGrid className="w-4 h-4" />
+            <div className="ocean-actions">
+              <button type="button" className="lg:hidden" aria-haspopup="dialog"
+                onClick={() => filterDialog.current.showModal()}>
+                <Filter size={16} aria-hidden="true" />
+                Filters {activeFiltersCount > 0 && `(${activeFiltersCount})`}
+              </button>
+              <div className="ocean-view" data-mode={viewMode} role="group" aria-label="Question layout">
+                <button type="button" onClick={() => setViewMode("grid")}
+                  aria-label="Grid view" aria-pressed={viewMode === "grid"}>
+                  <LayoutGrid size={17} />
                 </button>
-                <button
-                  type="button"
-                  onClick={() => setViewMode("list")}
-                  aria-label="List view"
-                  className={`p-1.5 rounded-lg transition-colors ${
-                    viewMode === "list"
-                      ? "bg-white text-sky-600 shadow-xs"
-                      : "text-slate-400 hover:text-slate-700"
-                  }`}
-                >
-                  <List className="w-4 h-4" />
+                <button type="button" onClick={() => setViewMode("list")}
+                  aria-label="List view" aria-pressed={viewMode === "list"}>
+                  <List size={18} />
                 </button>
               </div>
             </div>
@@ -667,34 +572,6 @@ export default function QuestionBank() {
                 </span>
               )}
 
-              {selectedType && (
-                <span className="inline-flex items-center gap-1 bg-blue-50 text-blue-700 border border-blue-200 px-2.5 py-0.5 rounded-lg font-medium">
-                  Type: {formatQuestionType(selectedType)}
-                  <button
-                    type="button"
-                    aria-label="Clear question type filter"
-                    onClick={() => updateFilterParams({ question_type: "" })}
-                    className="hover:text-blue-900"
-                  >
-                    <X className="w-3 h-3" />
-                  </button>
-                </span>
-              )}
-
-              {selectedDifficulty && (
-                <span className="inline-flex items-center gap-1 bg-amber-50 text-amber-700 border border-amber-200 px-2.5 py-0.5 rounded-lg font-medium">
-                  Difficulty: {formatDifficulty(selectedDifficulty)}
-                  <button
-                    type="button"
-                    aria-label="Clear difficulty filter"
-                    onClick={() => updateFilterParams({ difficulty: "" })}
-                    className="hover:text-amber-900"
-                  >
-                    <X className="w-3 h-3" />
-                  </button>
-                </span>
-              )}
-
               {selectedStatus !== "all" && (
                 <span className="inline-flex items-center gap-1 bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-0.5 rounded-lg font-medium">
                   Status: {selectedStatus}
@@ -737,6 +614,34 @@ export default function QuestionBank() {
           )}
         </div>
 
+        <div className="ocean-browse flex flex-wrap justify-center gap-3">
+          <a href="#question-results" className="rounded-lg bg-blue-600 px-6 py-3 font-semibold text-white hover:bg-blue-700">Explore questions →</a>
+          <Link to="/companies" className="rounded-lg border border-slate-400 px-6 py-3 font-semibold">Browse companies</Link>
+        </div>
+        {/* Stat Summary Cards */}
+        <div className="ocean-stats grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          <OceanStat label="Published Questions" icon={BookOpen} value={totalPublishedCount?.toLocaleString() ?? "—"}>
+            {overview?.total_subjects ?? (metadataReady ? subjects.length : "—")} subjects ·{" "}
+            {overview?.total_companies ?? (metadataReady ? companies.length : "—")} companies
+          </OceanStat>
+          <OceanStat label="Practiced & Solved" icon={CheckCircle2} value={completed.size}>
+            {totalPublishedCount > 0 && completed.size <= totalPublishedCount
+              ? `${((completed.size / totalPublishedCount) * 100).toFixed(1)}% completion`
+              : "Completion unavailable"}
+          </OceanStat>
+          <OceanStat label="Saved for Revision" icon={Bookmark} value={bookmarks.size}>
+            <button type="button" onClick={() => updateFilterParams({ status: "bookmarked", bookmarks: "" })}>
+              View bookmarked →
+            </button>
+          </OceanStat>
+          <OceanStat label={`Showing on Page ${currentPage}`} icon={Filter}
+            value={loading ? "…" : apiError ? "—" : displayedQuestions.length}>
+            {activeFiltersCount > 0
+              ? `${activeFiltersCount} filter${activeFiltersCount > 1 ? "s" : ""} active`
+              : "All published items"}
+          </OceanStat>
+        </div>
+
         {/* Metadata Warning Banner (if subjects/topics/companies failed) */}
         {metadataError && (
           <div
@@ -760,7 +665,7 @@ export default function QuestionBank() {
         {/* Main Content Layout: Sidebar Filters + Question Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 items-start">
           {/* Desktop Filter Sidebar */}
-          <aside className="hidden lg:block lg:col-span-1 bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs space-y-5 sticky top-24">
+          <aside className="ocean-filters hidden lg:block lg:col-span-1 bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs space-y-5 sticky top-24">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <span className="font-bold text-sm text-slate-900 flex items-center gap-2">
                 <Filter className="w-4 h-4 text-sky-600" /> Filters
@@ -794,7 +699,7 @@ export default function QuestionBank() {
                 }}
                 className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium focus:outline-none focus:ring-1 focus:ring-sky-500 cursor-pointer"
               >
-                <option value="">All Subjects ({subjects.length})</option>
+                <option value="">All Subjects {metadataReady && `(${subjects.length})`}</option>
                 {subjects.map((subject) => (
                   <option key={subject.id} value={subject.id}>
                     {subject.name}
@@ -820,7 +725,7 @@ export default function QuestionBank() {
                 <option value="">
                   {selectedSubjectId
                     ? `All Topics in ${subjectMap[selectedSubjectId]?.name || "Subject"} (${availableTopics.length})`
-                    : `All Topics (${availableTopics.length})`}
+                    : metadataReady ? `All Topics (${availableTopics.length})` : "All Topics"}
                 </option>
                 {availableTopics.map((topic) => (
                   <option key={topic.id} value={topic.id}>
@@ -844,7 +749,7 @@ export default function QuestionBank() {
                 onChange={(e) => updateFilterParams({ company_id: e.target.value })}
                 className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium focus:outline-none focus:ring-1 focus:ring-sky-500 cursor-pointer"
               >
-                <option value="">All Companies ({companies.length})</option>
+                <option value="">All Companies {metadataReady && `(${companies.length})`}</option>
                 {companies.map((company) => (
                   <option key={company.id} value={company.id}>
                     {company.name}
@@ -853,84 +758,10 @@ export default function QuestionBank() {
               </select>
             </div>
 
-            {/* Filter 4: Difficulty */}
-            <div className="space-y-2">
-              <label className="text-xs font-bold text-slate-700 uppercase tracking-wider block">
-                Difficulty
-              </label>
-              <div className="grid grid-cols-2 gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => updateFilterParams({ difficulty: "" })}
-                  className={`py-1.5 text-xs font-medium rounded-xl border text-center transition-all ${
-                    !selectedDifficulty
-                      ? "bg-slate-900 text-white border-slate-900 shadow-xs"
-                      : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
-                  }`}
-                >
-                  All
-                </button>
-                {DIFFICULTIES.map((diff) => (
-                  <button
-                    key={diff.value}
-                    type="button"
-                    onClick={() => updateFilterParams({ difficulty: diff.value })}
-                    className={`py-1.5 text-xs font-medium rounded-xl border text-center transition-all ${
-                      selectedDifficulty === diff.value
-                        ? "bg-slate-900 text-white border-slate-900 shadow-xs"
-                        : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
-                    }`}
-                  >
-                    {diff.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Filter 5: Question Type */}
-            <div className="space-y-2">
-              <label className="text-xs font-bold text-slate-700 uppercase tracking-wider block">
-                Question Type
-              </label>
-              <div className="space-y-1">
-                <button
-                  type="button"
-                  onClick={() => updateFilterParams({ question_type: "" })}
-                  className={`w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-medium transition-colors ${
-                    !selectedType
-                      ? "bg-sky-50 text-sky-700 font-semibold border border-sky-200"
-                      : "text-slate-600 hover:bg-slate-50"
-                  }`}
-                >
-                  <HelpCircle className="w-3.5 h-3.5 text-slate-400" />
-                  <span>All Types</span>
-                </button>
-                {QUESTION_TYPES.map((t) => {
-                  const Icon = QUESTION_TYPE_ICONS[t.value] || FileText;
-                  return (
-                    <button
-                      key={t.value}
-                      type="button"
-                      onClick={() => updateFilterParams({ question_type: t.value })}
-                      className={`w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-medium transition-colors ${
-                        selectedType === t.value
-                          ? "bg-sky-50 text-sky-700 font-semibold border border-sky-200"
-                          : "text-slate-600 hover:bg-slate-50"
-                      }`}
-                    >
-                      <Icon className="w-3.5 h-3.5 text-slate-400" />
-                      <span>{t.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Filter 6: Practice Status (client-side on loaded page) */}
-            <div className="space-y-2">
-              <label className="text-xs font-bold text-slate-700 uppercase tracking-wider block">
+            <div className="space-y-2" role="group" aria-label="Practice Status">
+              <span className="text-xs font-bold text-slate-700 uppercase tracking-wider block">
                 Practice Status
-              </label>
+              </span>
               <div className="space-y-1">
                 {[
                   { id: "all", label: "All" },
@@ -939,7 +770,7 @@ export default function QuestionBank() {
                   { id: "bookmarked", label: "Saved for Revision" },
                 ].map((s) => (
                   <button
-                    key={s.id}
+                    key={s.id} aria-pressed={selectedStatus === s.id}
                     type="button"
                     onClick={() =>
                       updateFilterParams({
@@ -947,11 +778,7 @@ export default function QuestionBank() {
                         bookmarks: s.id === "bookmarked" ? "true" : "",
                       })
                     }
-                    className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium transition-colors ${
-                      selectedStatus === s.id
-                        ? "bg-emerald-50 text-emerald-800 font-semibold border border-emerald-200"
-                        : "text-slate-600 hover:bg-slate-50"
-                    }`}
+                    className="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium transition-colors"
                   >
                     <span>{s.label}</span>
                   </button>
@@ -961,7 +788,14 @@ export default function QuestionBank() {
           </aside>
 
           {/* Right Question Cards Section */}
-          <div className="lg:col-span-3 space-y-4">
+          <div id="question-results" tabIndex={-1} className="scroll-mt-20 lg:col-span-3 space-y-4">
+            <div className="ocean-results">
+              <h2>Interview Questions</h2>
+              <button className="ocean-print" type="button" onClick={() => window.print()}>
+                <Printer size={16} aria-hidden="true" />
+                Print Practice Sheet
+              </button>
+            </div>
             {loading ? (
               <SkeletonGrid count={6} />
             ) : apiError ? (
@@ -1377,16 +1211,15 @@ export default function QuestionBank() {
       )}
 
       {/* Mobile Filters Slide-over */}
-      {mobileFilterOpen && (
-        <div className="fixed inset-0 z-50 flex lg:hidden bg-slate-900/50 backdrop-blur-xs">
-          <div className="ml-auto w-full max-w-xs bg-white h-full p-5 overflow-y-auto space-y-5 shadow-2xl flex flex-col justify-between">
+      <dialog ref={filterDialog} className="ocean-drawer ocean-filters" aria-label="Filters">
+          <div className="p-5 space-y-5 flex flex-col justify-between min-h-full">
             <div className="space-y-4">
               <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                 <span className="font-bold text-base text-slate-900">Filters</span>
                 <button
                   type="button"
                   aria-label="Close filters"
-                  onClick={() => setMobileFilterOpen(false)}
+                  onClick={() => filterDialog.current.close()}
                   className="p-1 rounded-full text-slate-400 hover:text-slate-600"
                 >
                   <X className="w-5 h-5" />
@@ -1395,10 +1228,10 @@ export default function QuestionBank() {
 
               {/* Mobile Subject */}
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-slate-700 uppercase">
+                <label htmlFor="mobile-subject" className="text-xs font-bold text-slate-700 uppercase">
                   Subject
                 </label>
-                <select
+                <select id="mobile-subject"
                   value={selectedSubjectId}
                   onChange={(e) => {
                     const nextSubject = e.target.value;
@@ -1418,10 +1251,10 @@ export default function QuestionBank() {
 
               {/* Mobile Topic */}
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-slate-700 uppercase">
+                <label htmlFor="mobile-topic" className="text-xs font-bold text-slate-700 uppercase">
                   Topic
                 </label>
-                <select
+                <select id="mobile-topic"
                   value={selectedTopicId}
                   onChange={(e) => updateFilterParams({ topic_id: e.target.value })}
                   className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs font-medium"
@@ -1437,10 +1270,10 @@ export default function QuestionBank() {
 
               {/* Mobile Company */}
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-slate-700 uppercase">
+                <label htmlFor="mobile-company" className="text-xs font-bold text-slate-700 uppercase">
                   Company
                 </label>
-                <select
+                <select id="mobile-company"
                   value={selectedCompanyId}
                   onChange={(e) => updateFilterParams({ company_id: e.target.value })}
                   className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs font-medium"
@@ -1454,50 +1287,12 @@ export default function QuestionBank() {
                 </select>
               </div>
 
-              {/* Mobile Difficulty */}
-              <div className="space-y-1.5">
-                <label className="text-xs font-bold text-slate-700 uppercase">
-                  Difficulty
-                </label>
-                <select
-                  value={selectedDifficulty}
-                  onChange={(e) => updateFilterParams({ difficulty: e.target.value })}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs font-medium"
-                >
-                  <option value="">All Difficulties</option>
-                  {DIFFICULTIES.map((diff) => (
-                    <option key={diff.value} value={diff.value}>
-                      {diff.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {/* Mobile Question Type */}
-              <div className="space-y-1.5">
-                <label className="text-xs font-bold text-slate-700 uppercase">
-                  Question Type
-                </label>
-                <select
-                  value={selectedType}
-                  onChange={(e) => updateFilterParams({ question_type: e.target.value })}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs font-medium"
-                >
-                  <option value="">All Types</option>
-                  {QUESTION_TYPES.map((t) => (
-                    <option key={t.value} value={t.value}>
-                      {t.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
               {/* Mobile Status */}
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-slate-700 uppercase">
+                <label htmlFor="mobile-status" className="text-xs font-bold text-slate-700 uppercase">
                   Practice Status
                 </label>
-                <select
+                <select id="mobile-status"
                   value={selectedStatus}
                   onChange={(e) =>
                     updateFilterParams({
@@ -1520,7 +1315,7 @@ export default function QuestionBank() {
                 variant="primary"
                 size="md"
                 className="w-full"
-                onClick={() => setMobileFilterOpen(false)}
+                onClick={() => filterDialog.current.close()}
               >
                 Apply Filters
               </Button>
@@ -1530,15 +1325,14 @@ export default function QuestionBank() {
                 className="w-full text-rose-600"
                 onClick={() => {
                   handleClearFilters();
-                  setMobileFilterOpen(false);
+                  filterDialog.current.close();
                 }}
               >
                 Reset All Filters
               </Button>
             </div>
           </div>
-        </div>
-      )}
+      </dialog>
 
       <Footer />
     </div>

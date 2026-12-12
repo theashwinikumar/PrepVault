@@ -1,98 +1,27 @@
 
 /**
  * Generates frontend/public/sitemap.xml at build time.
- * Reads question bank data to generate company URLs.
+ * Only static public routes belong in an offline build.
  */
 
 import {
-  readFileSync,
   writeFileSync,
-  existsSync,
   mkdirSync
 } from 'node:fs';
 
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import {
-  slugify,
-  groupCompanies
-} from '../frontend/src/utils/slug.js';
-
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 const SITE = process.env.SITE_URL || 'https://cmritplacement.vercel.app';
 
-const COMPANY_ROUTES_EXIST = process.env.COMPANY_ROUTES !== 'false';
-
-function readJson(relPath) {
-  const full = join(ROOT, relPath);
-
-  if (!existsSync(full)) {
-    console.warn(`  ! ${relPath} not found, skipping`);
-    return [];
-  }
-
-  return JSON.parse(readFileSync(full, 'utf8'));
-}
-
-const tech = readJson(
-  'frontend/src/data/questions.json'
-);
-
-const hr = readJson(
-  'frontend/src/data/hr_questions.json'
-);
-
-// Static routes
 const urls = [
   { loc: '/', priority: '1.0', changefreq: 'weekly' },
   { loc: '/questions', priority: '1.0', changefreq: 'daily' },
   { loc: '/companies', priority: '0.9', changefreq: 'weekly' },
+  { loc: '/share-experience', priority: '0.7', changefreq: 'monthly' },
   { loc: '/about', priority: '0.8', changefreq: 'monthly' },
 ];
-
-// Group companies by slug
-const grouped = groupCompanies([
-  ...tech.map((e) => e.company),
-  ...hr.map((e) => e.company)
-]);
-
-const yearsBySlug = new Map();
-
-for (const e of tech) {
-  const slug = slugify((e.company || '').trim());
-
-  if (!slug || !e.year) continue;
-
-  if (!yearsBySlug.has(slug)) {
-    yearsBySlug.set(slug, new Set());
-  }
-
-  yearsBySlug.get(slug).add(e.year);
-}
-
-// Generate company-specific routes
-if (COMPANY_ROUTES_EXIST) {
-  for (const { slug } of [...grouped.values()].sort(
-    (a, b) => a.slug.localeCompare(b.slug)
-  )) {
-    urls.push({
-      loc: `/company/${slug}`,
-      priority: '0.8',
-      changefreq: 'monthly'
-    });
-
-    for (const year of [
-      ...(yearsBySlug.get(slug) || [])
-    ].sort()) {
-      urls.push({
-        loc: `/company/${slug}/${year}`,
-        priority: '0.6',
-        changefreq: 'yearly'
-      });
-    }
-  }
-}
 
 const today = new Date().toISOString().slice(0, 10);
 
@@ -121,12 +50,4 @@ mkdirSync(dirname(sitemapPath), { recursive: true });
 // Write the sitemap
 writeFileSync(sitemapPath, xml, 'utf8');
 
-console.log(
-  `sitemap.xml: ${urls.length} URLs (${grouped.size} companies)`
-);
-
-if (!COMPANY_ROUTES_EXIST) {
-  console.log(
-    '  note: company pages withheld (COMPANY_ROUTES=false)'
-  );
-}
+console.log(`sitemap.xml: ${urls.length} static URLs`);

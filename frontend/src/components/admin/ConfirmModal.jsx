@@ -16,6 +16,7 @@ export default function ConfirmModal({
   onCancel,
   loading = false,
 }) {
+  const dialogRef = useRef(null);
   const cancelRef = useRef(null);
 
   const isDanger = variant === "danger";
@@ -33,6 +34,15 @@ export default function ConfirmModal({
     cancelRef.current?.focus();
 
     function handleKeyDown(event) {
+      if (event.key === "Tab") {
+        const buttons = dialogRef.current.querySelectorAll("button:not(:disabled)");
+        const first = buttons[0];
+        const last = buttons[buttons.length - 1];
+        if (!first || (event.shiftKey && document.activeElement === first) || (!event.shiftKey && document.activeElement === last)) {
+          event.preventDefault();
+          (event.shiftKey ? last : first)?.focus();
+        }
+      }
       if (event.key === "Escape" && !loading) {
         onCancel();
       }
@@ -64,6 +74,7 @@ export default function ConfirmModal({
     >
 
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="confirm-modal-title"

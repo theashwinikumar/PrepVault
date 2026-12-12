@@ -1,5 +1,5 @@
 import { useState } from "react";
-import QuestionCard from "./QuestionCard";
+import QuestionCard from "./questions/QuestionCard";
 import { COMPANY_DOMAINS } from "../utils/companyDomains";
 
 function getInitials(name) {

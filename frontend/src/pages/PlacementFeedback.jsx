@@ -1,7 +1,8 @@
+import Navbar from "../components/common/Navbar";
 import PlacementAutofill from "../components/PlacementAutofill";
 import { useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { ArrowLeft, ClipboardList, Eye, FileText, AlertCircle } from "lucide-react";
+import { ArrowLeft, Eye, FileText } from "lucide-react";
 
 const BRANCHES = [
   "BE-CSE",
@@ -119,19 +120,11 @@ function SelectField({ name, label, options }) {
   );
 }
 
-function Section({ number, title, description, children }) {
-  return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
-      <div className="mb-5">
-        <p className="text-xs font-bold uppercase tracking-wider text-sky-600">
-          Section {number}
-        </p>
-        <h2 className="mt-1 text-lg font-bold text-slate-900">{title}</h2>
-        {description && <p className="mt-1 text-sm text-slate-500">{description}</p>}
-      </div>
-      <div className="grid gap-5">{children}</div>
-    </section>
-  );
+function Section({title, description, children}) {
+  return <details className="rounded-lg border border-slate-300 bg-white">
+    <summary className="cursor-pointer px-4 py-3 font-semibold">{title}</summary>
+    <div className="grid gap-5 border-t border-slate-200 p-4">{description && <p className="text-sm text-slate-600">{description}</p>}{children}</div>
+  </details>;
 }
 
 export default function PlacementFeedback() {
@@ -199,7 +192,9 @@ export default function PlacementFeedback() {
   }
 
   return (
-    <main className="min-h-screen bg-slate-50 px-4 py-8 sm:py-10">
+    <>
+    <Navbar />
+    <main id="main-content" tabIndex={-1} className="min-h-screen bg-white px-4 py-8 sm:py-10">
       <div className="mx-auto max-w-3xl">
         <Link
           to={returnPath}
@@ -209,29 +204,8 @@ export default function PlacementFeedback() {
           Back to Website
         </Link>
 
-        <div className="mb-8">
-          <span className="inline-flex items-center gap-2 rounded-full bg-sky-100 px-3 py-1 text-xs font-semibold text-sky-800">
-            <ClipboardList className="h-3.5 w-3.5" />
-            CMRIT Placement Hub
-          </span>
-          <h1 className="mt-3 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-            Placement Experience & Technical Question Bank
-          </h1>
-          <p className="mt-2 text-sm leading-6 text-slate-600">
-            Attended a campus placement drive? Share the assessment pattern,
-            interview questions, preparation links and mock interview feedback
-            to help future students. A topic or a rough recollection is enough. Skip anything you don’t remember.
-          </p>
-        </div>
-
-        <div className="mb-6 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-          <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
-          <p>
-            <strong>Frontend preview only.</strong> The final form previews your answers on this device.
-            Please use test information instead of personal details.
-          </p>
-        </div>
-
+        <h1 className="text-3xl font-extrabold tracking-tight">Share your experience</h1>
+        <p className="mb-6 mt-2 text-slate-700">A topic or a rough memory is enough.</p>
         {preview && (
           <section
             role="status"
@@ -273,6 +247,21 @@ export default function PlacementFeedback() {
 
         <form ref={form} onSubmit={handlePreview} className="space-y-6">
           <PlacementAutofill form={form} />
+          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+            <p className="text-sm text-slate-600">
+              Preview stays on this device.
+            </p>
+            {previewError && <p role="alert" className="mt-2 text-sm text-rose-700">{previewError}</p>}
+            <button
+              type="submit"
+              disabled={Boolean(fileError)}
+              className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-sky-600 px-6 py-3 text-sm font-semibold text-white hover:bg-sky-700 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <FileText className="h-4 w-4" />
+              Preview response
+            </button>
+          </div>
+
           <Section number="01" title="Student and Placement Drive Details">
             <TextField name="email" label="College Email" type="email" placeholder="name@cmrit.ac.in" />
             <SelectField name="branch" label="Branch" options={BRANCHES} />
@@ -364,22 +353,8 @@ export default function PlacementFeedback() {
             />
           </Section>
 
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
-            <p className="text-sm text-slate-600">
-              Preview the details you’ve entered. You can return to edit any answer.
-            </p>
-            {previewError && <p role="alert" className="mt-2 text-sm text-rose-700">{previewError}</p>}
-            <button
-              type="submit"
-              disabled={Boolean(fileError)}
-              className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-sky-600 px-6 py-3 text-sm font-semibold text-white hover:bg-sky-700 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
-            >
-              <FileText className="h-4 w-4" />
-              Preview Response (Nothing Is Saved)
-            </button>
-          </div>
         </form>
       </div>
-    </main>
+    </main></>
   );
 }

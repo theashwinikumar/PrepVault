@@ -1,5 +1,5 @@
 import { useState, useMemo } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import {
   Shield,
   PlusCircle,
@@ -32,6 +32,7 @@ const ADMIN_PASSCODE = "cmrit@admin2026";
 const STORAGE_ADMIN_AUTH = "cmrit_admin_authenticated";
 
 export default function Admin() {
+  const [workspaceParams] = useSearchParams();
   const [isAuthenticated, setIsAuthenticated] = useState(() => {
     return localStorage.getItem(STORAGE_ADMIN_AUTH) === "true";
   });
@@ -241,7 +242,7 @@ export default function Admin() {
     return (
       <div className="min-h-screen bg-[#F8FAFC] text-slate-800 font-sans flex flex-col">
         <Navbar />
-        <main className="flex-1 flex items-center justify-center px-4 py-16">
+        <main id="main-content" tabIndex={-1} className="flex-1 flex items-center justify-center px-4 py-16">
           <div className="max-w-md w-full bg-white rounded-3xl p-8 border border-slate-200/80 shadow-md space-y-6">
             <div className="w-14 h-14 rounded-2xl bg-slate-900 text-sky-400 flex items-center justify-center mx-auto shadow-sm">
               <Shield className="w-7 h-7" />
@@ -299,11 +300,24 @@ export default function Admin() {
     );
   }
 
+  if (workspaceParams.get("workspace") !== "local") {
+    return <><Navbar /><main id="main-content" className="mx-auto max-w-4xl space-y-5 px-4 py-12">
+      <h1 className="text-3xl font-bold">Question management</h1>
+      <nav className="flex flex-wrap gap-4 text-blue-700 underline" aria-label="Admin workflows">
+        <Link to="/admin/questions">Manage database questions</Link>
+        <Link to="/admin/import">Import questions</Link>
+        <Link to="/admin/dashboard">Dashboard</Link>
+        <Link to="/admin?workspace=local">Recover browser-local drafts</Link>
+      </nav>
+      <button type="button" onClick={handleLogout}>Sign out</button>
+    </main><Footer /></>;
+  }
+
   return (
     <div className="min-h-screen bg-[#F8FAFC] text-slate-800 font-sans flex flex-col">
       <Navbar />
 
-      <main className="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+      <main id="main-content" tabIndex={-1} className="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 py-6 sm:py-8 space-y-6">
         {/* Admin Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
           <div>
@@ -368,10 +382,11 @@ export default function Admin() {
           </div>
         )}
 
+        <p className="rounded-lg border p-3">This legacy workspace contains drafts stored in this browser. Export them before clearing browser data. <a href="/admin/questions" className="underline">Manage database questions</a></p>
         {/* Management Stats */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           <div className="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs">
-            <span className="text-xs font-semibold text-slate-400 uppercase">Total in Bank</span>
+            <span className="text-xs font-semibold text-slate-400 uppercase">Local drafts</span>
             <div className="text-2xl font-bold text-slate-900 mt-1 tabular-nums">
               {questions.length.toLocaleString()}
             </div>

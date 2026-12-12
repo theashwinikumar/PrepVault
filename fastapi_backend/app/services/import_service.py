@@ -2,6 +2,7 @@ import csv
 import io
 import re
 import unicodedata
+from zipfile import BadZipFile, ZipFile
 from datetime import datetime, timezone
 
 from openpyxl import load_workbook
@@ -108,13 +109,19 @@ def read_upload_file(filename: str, content: bytes):
 
     elif filename.endswith(".xlsx"):
         try:
+            with ZipFile(io.BytesIO(content)) as archive:
+                if sum(member.file_size for member in archive.infolist()) > 64 * 1024 * 1024:
+                    raise ValueError("Excel workbook exceeds the 64 MB expanded size limit.")
+        except BadZipFile as exc:
+            raise ValueError("Invalid XLSX workbook.") from exc
+        try:
             workbook = load_workbook(
                 io.BytesIO(content),
                 read_only=True,
                 data_only=True
             )
         except Exception as exc:
-            raise ValueError(f"Could not read Excel file: {exc}") from exc
+            raise ValueError("Could not read the Excel workbook.") from exc
 
         try:
             sheet = workbook.active

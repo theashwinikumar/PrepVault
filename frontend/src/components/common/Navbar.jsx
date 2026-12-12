@@ -1,249 +1,178 @@
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Link, useLocation } from "react-router-dom";
+import { ArrowUpRight, Bookmark, ChartNoAxesColumn, ChevronDown, CircleCheck, Plus } from "lucide-react";
+import { useAdminQuestions } from "../../context/AdminQuestionContext";
+import "./OceanNavbar.css";
 
-import { useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
-import {
-  BookOpen,
-  Building2,
-  Bookmark,
-  Menu,
-  X,
-  Info,
-  CheckCircle2,
-  GraduationCap,
-  Sparkles,
-  ClipboardList,
-} from "lucide-react";
+const links = [
+  ["Questions", "/questions", /^\/(?:questions|question-bank|question\/[^/]+)?\/?$/],
+  ["Companies", "/companies", /^\/(?:companies|company\/[^/]+(?:\/[^/]+)?)\/?$/],
+  ["About", "/about", /^\/about\/?$/],
+];
 
-import { useBookmarks } from "../../hooks/useBookmarks";
-import { useProgress } from "../../hooks/useProgress";
+// Each route mounts a new header. Remember the last label, then measure both
+// labels in the current layout so the slide also works after a resize.
+let previousPath;
+function NavLinks({ pathname, close }) {
+  const row = useRef(null);
+  const active = links.find(([, , pattern]) => pattern.test(pathname))?.[1];
+  useLayoutEffect(() => {
+    const target = row.current.querySelector('[aria-current]');
+    const start = previousPath && row.current.querySelector(`a[href="${previousPath}"]`);
+    previousPath = active;
+    if (!target || !start || start === target || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const from = start.getBoundingClientRect();
+    const to = target.getBoundingClientRect();
+    if (!to.width) return;
+    target.querySelector("i").animate([
+      { transform: `translateX(${from.left - to.left}px) scaleX(${from.width / to.width})` },
+      { transform: "none" },
+    ], { duration: 380, easing: "cubic-bezier(.22,1,.36,1)" });
+  }, [active]);
+
+  return <div ref={row} className="ocean-links">
+    {links.map(([label, path]) => (
+      <Link key={path} to={path} onClick={close} aria-current={active === path ? "page" : undefined}>
+        {label}<i aria-hidden="true" />
+      </Link>
+    ))}
+  </div>;
+}
+
+function subscribe(listener) {
+  window.addEventListener("storage", listener);
+  return () => window.removeEventListener("storage", listener);
+}
+
+function countStored(key) {
+  try {
+    const values = JSON.parse(localStorage.getItem(key) || "[]");
+    return Array.isArray(values) ? new Set(values).size : 0;
+  } catch {
+    return 0;
+  }
+}
+
+// Read the same sets as useBookmarks and useProgress on every disclosure.
+// Storage events keep the open panel in sync with other tabs.
+function ProgressContent({ close }) {
+  const { overview } = useAdminQuestions();
+  const saved = useSyncExternalStore(subscribe, () => countStored("cmrit_bookmarks"), () => 0);
+  const solved = useSyncExternalStore(subscribe, () => countStored("cmrit_completed_questions"), () => 0);
+  const total = overview?.total_questions;
+  const reliable = Number.isSafeInteger(total) && total > 0 && solved <= total;
+  const fraction = reliable ? solved / total : 0;
+  const percent = Math.round(fraction * 100);
+
+  return <>
+    <div className="ocean-heading">
+      <div><small>Your preparation</small><h2>My Progress</h2></div>
+      {reliable && <div className="ocean-ring" aria-hidden="true">
+        <svg viewBox="0 0 60 60">
+          <circle cx="30" cy="30" r="26" />
+          <circle cx="30" cy="30" r="26" pathLength="100" strokeDasharray="100" strokeDashoffset={100 - fraction * 100} />
+        </svg>
+        {percent}%
+      </div>}
+    </div>
+    <div className="ocean-counts" aria-live="polite">
+      <Link to="/questions?bookmarks=true" onClick={close}>
+        <Bookmark size={19} aria-hidden="true" />Saved Questions<strong key={saved}>{saved}</strong>
+      </Link>
+      <Link to="/questions?status=solved" onClick={close}>
+        <CircleCheck size={19} aria-hidden="true" />Solved Questions<strong key={solved}>{solved}</strong>
+      </Link>
+    </div>
+    {reliable && <div className="ocean-meter" role="progressbar" aria-label="Questions solved" aria-valuenow={percent}
+      aria-valuetext={`${solved} of ${total} questions solved`}>
+      <span style={{ transform: `scaleX(${fraction})` }} />
+    </div>}
+    <p>Keep learning. Keep moving forward.</p>
+  </>;
+}
 
 export default function Navbar() {
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-
   const location = useLocation();
-  const navigate = useNavigate();
+  return <OceanHeader key={location.pathname} location={location} />;
+}
 
-  const { bookmarks } = useBookmarks();
-  const { completed } = useProgress();
+function OceanHeader({ location: { pathname, search } }) {
+  const [visited, setVisited] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const [progress, setProgress] = useState(false);
+  const header = useRef(null);
+  const island = useRef(null);
+  const toggle = useRef(null);
+  const hamburger = useRef(null);
+  function close() {
+    setProgress(false);
+    setMenu(false);
+  }
 
-  const navLinks = [
-    { label: "Home", path: "/", icon: GraduationCap },
-    { label: "Question Bank", path: "/questions", icon: BookOpen },
-    { label: "Companies", path: "/companies", icon: Building2 },
-    { label: "About CMRIT", path: "/about", icon: Info },
-  ];
+  useEffect(() => {
+    const breakpoint = matchMedia("(max-width: 799px)");
+    breakpoint.addEventListener("change", close);
+    window.addEventListener("popstate", close);
+    return () => {
+      breakpoint.removeEventListener("change", close);
+      window.removeEventListener("popstate", close);
+    };
+  }, []);
 
-  const isActive = (path) => {
-    if (path === "/" && location.pathname === "/") return true;
-    if (path !== "/" && location.pathname.startsWith(path))
-      return true;
-    return false;
-  };
+  useEffect(() => {
+    if (!menu && !progress) return;
+    function dismiss(event) {
+      if (!header.current.contains(event.target)) close();
+      else if (!island.current.contains(event.target)) setProgress(false);
+    }
+    function escape(event) {
+      if (event.key !== "Escape") return;
+      if (progress) {
+        setProgress(false);
+        toggle.current.focus();
+      } else {
+        close();
+        hamburger.current.focus();
+      }
+    }
+    document.addEventListener("pointerdown", dismiss);
+    document.addEventListener("focusin", dismiss);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("pointerdown", dismiss);
+      document.removeEventListener("focusin", dismiss);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [menu, progress]);
 
-  const feedbackPath = "/share-experience";
-
-  const feedbackState = {
-    from: location.pathname + location.search,
-  };
-
-  return (
-    <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-sm transition-all">
-
-      {/* Top Announcement Bar */}
-      <div className="bg-[#0F2B48] text-white text-[11px] py-1 px-4 text-center font-medium tracking-wide flex items-center justify-center gap-2">
-
-        <span className="inline-flex items-center gap-1 bg-amber-400/20 text-amber-300 px-2 py-0.5 rounded-full text-[10px] font-semibold border border-amber-400/30">
-          <Sparkles className="w-3 h-3 text-amber-300" />
-          NAAC A++ ACCREDITED
-        </span>
-
-        <span className="hidden sm:inline text-slate-200">
-          CMR Institute of Technology, Bengaluru · Ranked 7th Across Karnataka
-        </span>
-
-        <span
-          className="text-sky-300 font-semibold underline decoration-sky-400/50 cursor-pointer"
-          onClick={() => navigate("/questions")}
-        >
-          1,500+ Placement Questions
-        </span>
-      </div>
-
-      {/* Main Navbar */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-
-        {/* Brand & Logo */}
-        <Link
-          to="/"
-          className="flex items-center gap-3 group focus:outline-none flex-shrink-0"
-        >
-          <div className="relative flex items-center">
-            <img
-              src="/cmrit/cmrit-logo.png"
-              alt="CMRIT Logo"
-              className="h-10 w-auto object-contain transition-transform group-hover:scale-105"
-              onError={(e) => {
-                e.target.style.display = "none";
-              }}
-            />
-          </div>
-
-          <div className="flex flex-col">
-            <div className="flex items-center gap-1.5">
-              <span className="font-bold text-slate-900 text-base sm:text-lg tracking-tight group-hover:text-sky-600 transition-colors">
-                CMRIT{" "}
-                <span className="text-sky-600 font-semibold">
-                  Placement Hub
-                </span>
-              </span>
-            </div>
-
-            <span className="text-[10px] text-slate-500 font-medium tracking-wide hidden sm:block">
-              Department of Training & Placement · Bangalore
-            </span>
-          </div>
+  return <div className="ocean-space">
+    <header ref={header} className="ocean-nav">
+      <div className="ocean-row">
+        <Link className="ocean-brand" to="/" onClick={close} aria-label="CMRIT PrepVault">
+          <img src="/cmrit/cmrit-logo.png" alt="" width="229" height="148" />
+          <span><small>CMRIT</small>Prep<b>Vault</b></span>
         </Link>
-
-        {/* Desktop Navigation */}
-        <nav className="hidden md:flex items-center gap-1 lg:gap-2">
-          {navLinks.map((item) => {
-            const Icon = item.icon;
-            const active = isActive(item.path);
-
-            return (
-              <Link
-                key={item.path}
-                to={item.path}
-                className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition-all duration-150 ${
-                  active
-                    ? "bg-sky-50 text-sky-700 shadow-xs ring-1 ring-sky-200/70"
-                    : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
-                }`}
-              >
-                <Icon
-                  className={`w-3.5 h-3.5 ${
-                    active ? "text-sky-600" : "text-slate-400"
-                  }`}
-                />
-                <span>{item.label}</span>
-              </Link>
-            );
-          })}
+        <button className="ocean-menu" type="button" ref={hamburger} aria-label="Navigation menu"
+          aria-controls="ocean-navigation" aria-expanded={menu} onClick={() => setMenu(!menu)}>
+          <i /><i /><i />
+        </button>
+        <nav id="ocean-navigation" aria-label="Main navigation" data-open={menu}>
+          <NavLinks pathname={pathname} close={close} />
+          <div className="ocean-island" ref={island}>
+            <button type="button" ref={toggle} className="ocean-trigger" aria-expanded={progress}
+              aria-controls="ocean-progress" onClick={() => { setVisited(true); setProgress(!progress); }}>
+              <ChartNoAxesColumn size={18} aria-hidden="true" />My Progress<ChevronDown size={16} aria-hidden="true" />
+            </button>
+            <section id="ocean-progress" aria-label="My Progress" inert={!progress} data-open={progress}>
+              {visited && <ProgressContent close={close} />}
+            </section>
+          </div>
         </nav>
-
-        {/* Right Action Widgets */}
-        <div className="flex items-center gap-2 sm:gap-3">
-
-          {/* Saved Questions */}
-          <Link
-            to="/questions?bookmarks=true"
-            title="Saved Questions"
-            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 hover:border-slate-300 text-xs font-medium transition-all shadow-2xs"
-          >
-            <Bookmark className="w-3.5 h-3.5 text-amber-500 fill-amber-500/20" />
-            <span className="hidden sm:inline">Saved</span>
-            <span className="bg-amber-100 text-amber-800 text-[10px] font-bold px-1.5 py-0.5 rounded-full tabular-nums">
-              {bookmarks.size}
-            </span>
-          </Link>
-
-          {/* Solved Questions */}
-          <Link
-            to="/questions?status=solved"
-            title="Practiced Questions"
-            className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-emerald-200 bg-emerald-50/50 text-emerald-800 hover:bg-emerald-100/60 text-xs font-medium transition-all"
-          >
-            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-            <span>Solved</span>
-            <span className="bg-emerald-200/80 text-emerald-900 text-[10px] font-bold px-1.5 py-0.5 rounded-full tabular-nums">
-              {completed.size}
-            </span>
-          </Link>
-
-          {/* NEW: Share Placement Experience */}
-          <Link
-            to={feedbackPath}
-            state={feedbackState}
-            title="Share Placement Experience"
-            aria-label="Share Placement Experience"
-            className="inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3.5 py-2 rounded-xl bg-sky-600 text-white text-xs font-semibold shadow-sm hover:bg-sky-700 hover:shadow-md transition-all duration-200"
-          >
-            <ClipboardList className="w-4 h-4 flex-shrink-0" />
-
-            <span className="hidden lg:inline">
-              Share Experience
-            </span>
-
-            <span className="hidden sm:inline lg:hidden">
-              Share
-            </span>
-          </Link>
-
-          {/* Mobile Menu Toggle */}
-          <button
-            type="button"
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="p-2 md:hidden rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100 focus:outline-none"
-            aria-label="Toggle navigation menu"
-            aria-expanded={mobileMenuOpen}
-          >
-            {mobileMenuOpen ? (
-              <X className="w-5 h-5" />
-            ) : (
-              <Menu className="w-5 h-5" />
-            )}
-          </button>
-        </div>
+        <Link className="ocean-share" to="/share-experience" state={{ from: pathname + search }}
+          aria-current={pathname === "/share-experience" ? "page" : undefined} aria-label="Share Placement Experience" onClick={close}>
+          <Plus size={16} aria-hidden="true" />Share<ArrowUpRight size={16} aria-hidden="true" />
+        </Link>
       </div>
-
-      {/* Mobile Navigation Drawer */}
-      {mobileMenuOpen && (
-        <div className="md:hidden border-t border-slate-200 bg-white px-4 pt-3 pb-5 space-y-2 animate-fadeIn shadow-lg">
-
-          {navLinks.map((item) => {
-            const Icon = item.icon;
-            const active = isActive(item.path);
-
-            return (
-              <Link
-                key={item.path}
-                to={item.path}
-                onClick={() => setMobileMenuOpen(false)}
-                className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
-                  active
-                    ? "bg-sky-50 text-sky-700"
-                    : "text-slate-700 hover:bg-slate-50"
-                }`}
-              >
-                <Icon
-                  className={`w-4 h-4 ${
-                    active ? "text-sky-600" : "text-slate-400"
-                  }`}
-                />
-                <span>{item.label}</span>
-              </Link>
-            );
-          })}
-
-          {/* NEW: Mobile Share Experience */}
-          <div className="pt-3 border-t border-slate-100">
-            <Link
-              to={feedbackPath}
-              state={feedbackState}
-              onClick={() => setMobileMenuOpen(false)}
-              className="flex items-center gap-3 px-3.5 py-3 rounded-xl bg-sky-600 text-white text-sm font-semibold hover:bg-sky-700 transition-colors"
-            >
-              <ClipboardList className="w-4 h-4" />
-              <span>Share Placement Experience</span>
-            </Link>
-          </div>
-
-          {/* Mobile Footer */}
-          <div className="pt-3 border-t border-slate-100 text-xs text-slate-500">
-            <span>CMRIT Placement & Training</span>
-          </div>
-        </div>
-      )}
     </header>
-  );
+  </div>;
 }

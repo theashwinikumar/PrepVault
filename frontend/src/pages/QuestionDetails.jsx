@@ -137,7 +137,7 @@ export default function QuestionDetails() {
     return (
       <div className="min-h-screen bg-[#F8FAFC] text-slate-800 font-sans flex flex-col">
         <Navbar />
-        <main className="flex-1 max-w-4xl mx-auto w-full px-4 py-12">
+        <main id="main-content" tabIndex={-1} className="flex-1 max-w-4xl mx-auto w-full px-4 py-12">
           <Loader text="Loading question details..." fullPage />
         </main>
         <Footer />
@@ -150,7 +150,7 @@ export default function QuestionDetails() {
     return (
       <div className="min-h-screen bg-[#F8FAFC] text-slate-800 font-sans flex flex-col">
         <Navbar />
-        <main className="flex-1 max-w-4xl mx-auto w-full px-4 py-16 text-center space-y-4">
+        <main id="main-content" tabIndex={-1} className="flex-1 max-w-4xl mx-auto w-full px-4 py-16 text-center space-y-4">
           <div className="w-16 h-16 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center mx-auto">
             <AlertCircle className="w-8 h-8" />
           </div>
@@ -259,10 +259,6 @@ export default function QuestionDetails() {
         {/* Navigation Breadcrumb Bar */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-200">
           <div className="flex items-center gap-2 text-xs font-medium text-slate-500 flex-wrap">
-            <Link to="/" className="hover:text-sky-600">
-              Home
-            </Link>
-            <span>/</span>
             <Link to="/questions" className="hover:text-sky-600">
               Question Bank
             </Link>

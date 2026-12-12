@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { Search, X } from "lucide-react";
 
 export default function SearchBar({
+  id,
   query,
   onChange,
   onSearchSubmit,
@@ -33,6 +34,7 @@ export default function SearchBar({
       </div>
 
       <input
+        id={id}
         ref={inputRef}
         type="text"
         value={query}
@@ -48,7 +50,7 @@ export default function SearchBar({
           }
         }}
         placeholder={placeholder}
-        aria-label="Search questions, topics, companies"
+        aria-label={id ? undefined : "Search questions, topics, companies"}
         className="w-full pl-10 pr-20 py-2.5 sm:py-3 rounded-xl sm:rounded-2xl text-xs sm:text-sm bg-white border border-slate-200 shadow-[0_2px_8px_rgba(0,0,0,0.03)] text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition-all duration-200"
       />
 

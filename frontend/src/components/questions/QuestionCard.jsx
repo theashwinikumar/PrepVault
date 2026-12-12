@@ -1,8 +1,8 @@
 import { useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
-import { useGroq } from "../hooks/useGroq";
-import { renderMarkdown } from "../utils/markdown";
-import { COMPANY_DOMAINS } from "../utils/companyDomains";
+import { useGroq } from "../../hooks/useGroq";
+import { renderMarkdown } from "../../utils/markdown";
+import { COMPANY_DOMAINS } from "../../utils/companyDomains";
 
 const TYPE_CONFIG = {
   Technical: {

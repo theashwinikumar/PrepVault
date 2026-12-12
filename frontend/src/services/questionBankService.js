@@ -1,7 +1,3 @@
-import technicalData from "../data/questions.json";
-import hrData from "../data/hr_questions.json";
-import mustReadData from "../data/must_read_questions.json";
-
 const STORAGE_KEY_CUSTOM_QUESTIONS = "cmrit_custom_questions_v2";
 const STORAGE_KEY_DELETED_IDS = "cmrit_deleted_question_ids_v2";
 
@@ -58,158 +54,7 @@ export function generateFingerprint(text, company, type) {
   return "fp_" + Math.abs(hash).toString(36);
 }
 
-/**
- * Build base catalogue from bundled JSONs
- */
-function buildBaseCatalogue() {
-  const list = [];
-  const seenFingerprints = new Set();
-
-  // 1. Technical & Programming questions from questions.json
-  if (Array.isArray(technicalData)) {
-    technicalData.forEach((entry) => {
-      const company = (entry.company || "General").trim();
-      const year = entry.year || "2023-24";
-
-      // Technical questions
-      if (Array.isArray(entry.technical_questions)) {
-        entry.technical_questions.forEach((q, idx) => {
-          if (!q || !q.trim()) return;
-          const cleanQ = q.trim();
-          const fp = generateFingerprint(cleanQ, company, "Technical");
-          if (!seenFingerprints.has(fp)) {
-            seenFingerprints.add(fp);
-            list.push({
-              id: `${entry.id || "tech"}_T${idx}`,
-              fingerprint: fp,
-              question: cleanQ,
-              company,
-              year,
-              type: "Technical",
-              topic: inferTopic(cleanQ, "Technical"),
-              difficulty: inferDifficulty(cleanQ, "Technical"),
-              answer: "",
-              code: "",
-              source: "CMRIT Campus Recruitment Drive",
-              tags: [company, "Technical", year],
-              createdAt: "2024-01-01",
-            });
-          }
-        });
-      }
-
-      // Programming questions
-      if (Array.isArray(entry.programming_questions)) {
-        entry.programming_questions.forEach((q, idx) => {
-          if (!q || !q.trim()) return;
-          const cleanQ = q.trim();
-          const fp = generateFingerprint(cleanQ, company, "Programming");
-          if (!seenFingerprints.has(fp)) {
-            seenFingerprints.add(fp);
-            list.push({
-              id: `${entry.id || "prog"}_P${idx}`,
-              fingerprint: fp,
-              question: cleanQ,
-              company,
-              year,
-              type: "Programming",
-              topic: inferTopic(cleanQ, "Programming"),
-              difficulty: inferDifficulty(cleanQ, "Programming"),
-              answer: "",
-              code: "",
-              source: "CMRIT Campus Recruitment Drive",
-              tags: [company, "Programming", "Coding", year],
-              createdAt: "2024-01-01",
-            });
-          }
-        });
-      }
-    });
-  }
-
-  // 2. HR Questions
-  if (Array.isArray(hrData)) {
-    hrData.forEach((entry) => {
-      const company = (entry.company || "General").trim();
-      const yearStr = entry.years && entry.years.length > 0 ? entry.years.join(", ") : "2023-24";
-
-      if (Array.isArray(entry.hr_questions)) {
-        entry.hr_questions.forEach((q, idx) => {
-          if (!q || !q.trim()) return;
-          const cleanQ = q.trim();
-          const fp = generateFingerprint(cleanQ, company, "HR");
-          if (!seenFingerprints.has(fp)) {
-            seenFingerprints.add(fp);
-            list.push({
-              id: `HR_${entry.id || "c"}_${idx}`,
-              fingerprint: fp,
-              question: cleanQ,
-              company,
-              year: yearStr,
-              type: "HR",
-              topic: "HR & Behavioral",
-              difficulty: inferDifficulty(cleanQ, "HR"),
-              answer: "",
-              code: "",
-              source: "CMRIT HR & Managerial Round",
-              tags: [company, "HR", "Behavioral", "Interview"],
-              createdAt: "2024-01-01",
-            });
-          }
-        });
-      }
-    });
-  }
-
-  // 3. Must Read Curated DSA Questions
-  if (mustReadData && Array.isArray(mustReadData.questions)) {
-    mustReadData.questions.forEach((q) => {
-      const cleanQ = q.title ? `${q.title}: ${q.description || ""}` : q.description;
-      const fp = generateFingerprint(cleanQ, "Top Tech Companies", "DSA");
-      if (!seenFingerprints.has(fp)) {
-        seenFingerprints.add(fp);
-        list.push({
-          id: `must_read_${q.id}`,
-          fingerprint: fp,
-          question: q.title || cleanQ,
-          problemStatement: q.description || "",
-          company: "Top Product Companies (Amazon, Google, Microsoft, Adobe)",
-          year: "2024-25",
-          type: "Programming",
-          topic: q.topic || "Data Structures & Algorithms",
-          difficulty: q.difficulty || "Medium",
-          answer: q.testCase ? `Input: ${q.testCase.input}\nOutput: ${q.testCase.output}\n\nExplanation: ${q.testCase.explanation || ""}` : "",
-          code: q.solutionJava || "",
-          testCase: q.testCase,
-          repoUrl: q.repoUrl,
-          leetcodeUrl: q.leetcodeUrl,
-          source: "CMRIT Placement Core DSA Benchmark",
-          tags: ["Must Read", "LeetCode", q.topic, q.difficulty],
-          isMustRead: true,
-          createdAt: "2024-01-01",
-        });
-      }
-    });
-  }
-
-  return list;
-}
-
-// Singleton cache of static data
-let baseCatalogueCache = null;
-
-function getBaseCatalogue() {
-  if (!baseCatalogueCache) {
-    baseCatalogueCache = buildBaseCatalogue();
-  }
-  return baseCatalogueCache;
-}
-
-/**
- * Get all active questions merged with admin modifications
- */
 export function getAllQuestions() {
-  const base = getBaseCatalogue();
 
   // Load deleted IDs (guarded for SSR / Node prerender)
   let deletedIds = new Set();
@@ -233,12 +78,9 @@ export function getAllQuestions() {
     }
   }
 
-  // Filter out deleted base items
-  const filteredBase = base.filter((q) => !deletedIds.has(q.id));
 
   // Merge custom questions (custom can override or add)
   const map = new Map();
-  filteredBase.forEach((q) => map.set(q.id, q));
   custom.forEach((q) => {
     if (!deletedIds.has(q.id)) {
       map.set(q.id, q);

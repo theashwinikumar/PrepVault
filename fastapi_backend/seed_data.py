@@ -3,7 +3,6 @@ from sqlalchemy.orm import Session
 from app.database.connection import SessionLocal
 from app.models.subject import Subject
 from app.models.topic import Topic
-from app.models.company import Company
 
 
 def seed_subjects(db: Session):
@@ -101,35 +100,11 @@ def seed_subjects(db: Session):
     print("Subjects and topics seeded successfully!")
 
 
-def seed_companies(db: Session):
-    companies = [
-        ("Google", "google"),
-        ("Amazon", "amazon"),
-        ("Microsoft", "microsoft"),
-        ("Meta", "meta"),
-        ("Adobe", "adobe"),
-        ("Infosys", "infosys"),
-        ("TCS", "tcs"),
-        ("Accenture", "accenture"),
-    ]
-
-    for name, slug in companies:
-        existing = db.query(Company).filter(
-            Company.slug == slug
-        ).first()
-
-        if not existing:
-            db.add(Company(name=name, slug=slug))
-
-    print("Companies seeded successfully!")
-
-
 def main():
     db = SessionLocal()
 
     try:
         seed_subjects(db)
-        seed_companies(db)
 
         db.commit()
 

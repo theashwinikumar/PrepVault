@@ -22,7 +22,7 @@ export default function About() {
     <div className="min-h-screen bg-[#F8FAFC] text-slate-800 font-sans flex flex-col">
       <Navbar />
 
-      <main className="flex-1">
+      <main id="main-content" tabIndex={-1} className="flex-1">
         {/* Hero Header */}
         <section className="bg-gradient-to-b from-sky-50 via-white to-[#F8FAFC] py-14 sm:py-20 border-b border-slate-200/80">
           <div className="max-w-7xl mx-auto px-4 sm:px-6">
@@ -40,7 +40,7 @@ export default function About() {
                 About CMRIT Placement Cell
               </h1>
               <p className="text-sm sm:text-lg text-slate-600 leading-relaxed">
-                Empowering future-ready engineering leaders through rigorous industry training, verified campus drive question archives, and direct partnerships with 170+ global recruiters.
+                Empowering future-ready engineering leaders through rigorous industry training, verified campus drive question archives, and placement preparation resources.
               </p>
             </div>
           </div>
@@ -91,21 +91,21 @@ export default function About() {
                 </div>
               </div>
 
-              {/* Badge 3: 170+ Recruiting Partners */}
+              {/* Badge 3: Recruiting companies */}
               <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-xs flex flex-col justify-between space-y-4">
                 <div className="space-y-3">
                   <div className="w-12 h-12 rounded-2xl bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-600">
                     <Briefcase className="w-6 h-6" />
                   </div>
                   <h3 className="font-bold text-slate-900 text-lg">
-                    170+ Recruiting Partners
+                    Recruiting companies
                   </h3>
                   <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">
                     Hosting top product organizations, Fortune 500 tech consulting leaders, and cutting-edge startups on campus annually.
                   </p>
                 </div>
                 <div className="pt-4 border-t border-slate-100 text-xs font-semibold text-emerald-700">
-                  Highest CTC ₹44.14 LPA
+                  Browse the company directory for available records.
                 </div>
               </div>
             </div>
@@ -164,7 +164,7 @@ export default function About() {
                       Previous Years' Archive Testing
                     </h4>
                     <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">
-                      Continuous practice on real questions collected from actual CMRIT recruitment drives over the past five seasons.
+                      Practice using the published placement question bank.
                     </p>
                   </div>
                 </div>
@@ -234,7 +234,7 @@ export default function About() {
                   <GraduationCap className="w-12 h-12 text-sky-400" />
                   <h4 className="font-bold text-lg">Ready to start practicing?</h4>
                   <p className="text-xs text-slate-300">
-                    Dive into over 1,500+ authentic questions and benchmark problems right now.
+                    Dive into the published question bank right now.
                   </p>
                   <Button
                     variant="primary"

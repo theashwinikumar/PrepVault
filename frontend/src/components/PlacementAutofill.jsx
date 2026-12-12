@@ -58,8 +58,8 @@ export default function PlacementAutofill({ form }) {
     }
   }
 
-  return <section className="mb-6 space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
-    <label htmlFor="placement-narrative" className="block text-lg font-bold text-slate-900">Describe your placement experience</label>
+  return <section className="space-y-3">
+    <label htmlFor="placement-narrative" className="block text-lg font-bold text-slate-900">Your experience</label>
     <p className="text-sm text-slate-600">Type or speak in English, Hindi or Hinglish. Even one topic you remember can help.</p>
     <textarea ref={narrative} id="placement-narrative" name="experience" rows={4} maxLength={12000}
       className="w-full rounded-xl border border-slate-300 p-3 text-sm focus:ring-2 focus:ring-sky-500"

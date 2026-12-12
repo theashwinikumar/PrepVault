@@ -86,7 +86,7 @@ def get_questions(
         )
 
     return (
-        query.order_by(Question.created_at.desc())
+        query.order_by(Question.created_at.desc(), Question.id)
         .offset(skip)
         .limit(limit)
         .all()
@@ -160,7 +160,7 @@ def get_all_questions(
         )
 
     return (
-        query.order_by(Question.created_at.desc())
+        query.order_by(Question.created_at.desc(), Question.id)
         .offset(skip)
         .limit(limit)
         .all()

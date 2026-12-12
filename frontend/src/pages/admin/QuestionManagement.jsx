@@ -556,7 +556,7 @@ export default function QuestionManagement({ initialStatus = "" }) {
 
         {/* Question Table */}
         <div className="overflow-x-auto">
-          <table className="w-full text-sm text-left">
+          <table className="record-table w-full text-sm text-left">
             <thead className="bg-slate-50 text-slate-600">
               <tr>
                 <th className="px-4 py-4">
@@ -608,7 +608,7 @@ export default function QuestionManagement({ initialStatus = "" }) {
 
                   return (
                     <tr key={q.id} className="hover:bg-slate-50">
-                      <td className="px-4 py-4">
+                      <td data-label="Select" className="px-4 py-4">
                         <input
                           type="checkbox"
                           aria-label={`Select question ${q.id}`}
@@ -618,27 +618,27 @@ export default function QuestionManagement({ initialStatus = "" }) {
                         />
                       </td>
 
-                      <td className="px-4 py-4 text-slate-500 font-mono text-xs" title={q.id}>
+                      <td data-label="ID" className="px-4 py-4 text-slate-500 font-mono text-xs" title={q.id}>
                         {String(q.id).slice(0, 8)}
                       </td>
 
-                      <td className="px-4 py-4 min-w-56 max-w-md font-medium text-slate-900">
+                      <td data-label="Question" className="px-4 py-4 min-w-56 max-w-md font-medium text-slate-900">
                         <p className="line-clamp-2">{q.question_text}</p>
                       </td>
 
-                      <td className="px-4 py-4 text-slate-600">
+                      <td data-label="Subject" className="px-4 py-4 text-slate-600">
                         {getSubjectName(q.subject_id)}
                       </td>
 
-                      <td className="px-4 py-4 text-slate-600">
+                      <td data-label="Topic" className="px-4 py-4 text-slate-600">
                         {getTopicName(q.topic_id)}
                       </td>
 
-                      <td className="px-4 py-4 text-slate-600 whitespace-nowrap">
+                      <td data-label="Type" className="px-4 py-4 text-slate-600 whitespace-nowrap">
                         {formatQuestionType(q.question_type)}
                       </td>
 
-                      <td className="px-4 py-4">
+                      <td data-label="Difficulty" className="px-4 py-4">
                         <span
                           className={`px-3 py-1 rounded-full text-xs font-medium ${
                             difficultyColors[diffKey] || "bg-slate-100 text-slate-700"
@@ -648,7 +648,7 @@ export default function QuestionManagement({ initialStatus = "" }) {
                         </span>
                       </td>
 
-                      <td className="px-4 py-4">
+                      <td data-label="Status" className="px-4 py-4">
                         <span
                           className={`px-3 py-1 rounded-full text-xs font-medium ${
                             statusColors[statusKey] || "bg-slate-100 text-slate-700"
@@ -659,7 +659,7 @@ export default function QuestionManagement({ initialStatus = "" }) {
                       </td>
 
                       {/* Actions */}
-                      <td className="px-4 py-4">
+                      <td data-label="Actions" className="px-4 py-4">
                         <div className="flex flex-wrap gap-3">
                           <button
                             type="button"

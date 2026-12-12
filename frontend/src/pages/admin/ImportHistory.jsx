@@ -197,7 +197,7 @@ export default function ImportHistory() {
 
         {/* Import History Table */}
         <div className="overflow-x-auto">
-          <table className="w-full text-sm text-left">
+          <table className="record-table w-full text-sm text-left">
             <thead className="bg-slate-50 text-slate-600">
               <tr>
                 {[
@@ -240,33 +240,33 @@ export default function ImportHistory() {
 
                   return (
                     <tr key={batch.id} className="hover:bg-slate-50">
-                      <td className="p-4 text-slate-500 font-mono text-xs" title={batch.id}>
+                      <td data-label="Batch ID" className="p-4 text-slate-500 font-mono text-xs" title={batch.id}>
                         {String(batch.id).slice(0, 8)}
                       </td>
 
-                      <td className="p-4 font-medium text-slate-900">
+                      <td data-label="File name" className="p-4 font-medium text-slate-900">
                         {batch.filename || "Untitled import"}
                       </td>
 
-                      <td className="p-4 whitespace-nowrap text-slate-600">
+                      <td data-label="Import date" className="p-4 whitespace-nowrap text-slate-600">
                         {new Date(batch.started_at).toLocaleString()}
                       </td>
 
-                      <td className="p-4">{batch.total_records}</td>
+                      <td data-label="Total rows" className="p-4">{batch.total_records}</td>
 
-                      <td className="p-4 font-medium text-green-600">
+                      <td data-label="Imported" className="p-4 font-medium text-green-600">
                         {batch.inserted_records}
                       </td>
 
-                      <td className="p-4 font-medium text-amber-600">
+                      <td data-label="Skipped" className="p-4 font-medium text-amber-600">
                         {batch.duplicate_records}
                       </td>
 
-                      <td className="p-4 font-medium text-red-600">
+                      <td data-label="Errors" className="p-4 font-medium text-red-600">
                         {batch.invalid_records}
                       </td>
 
-                      <td className="p-4">
+                      <td data-label="Status" className="p-4">
                         <span
                           className={`inline-block rounded-full px-3 py-1 text-xs font-medium ${
                             batch.invalid_records > 0
@@ -278,7 +278,7 @@ export default function ImportHistory() {
                         </span>
                       </td>
 
-                      <td className="p-4">
+                      <td data-label="Actions" className="p-4">
                         <button
                           type="button"
                           onClick={() => openBatchDetails(batch)}

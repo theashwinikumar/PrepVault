@@ -7,7 +7,7 @@ import AdminLayout from "../components/admin/AdminLayout.jsx";
 import AdminDashboard from "../pages/admin/AdminDashboard.jsx";
 import { Routes, Route } from "react-router-dom";
 
-import Home from "../pages/Home.jsx";
+
 import QuestionBank from "../pages/QuestionBank.jsx";
 import QuestionDetails from "../pages/QuestionDetails.jsx";
 import About from "../pages/About.jsx";
@@ -27,8 +27,8 @@ import PlacementFeedback from "../pages/PlacementFeedback.jsx";
 export default function AppRoutes() {
   return (
     <Routes>
-      {/* Home Page */}
-      <Route path="/" element={<Home />} />
+      {/* Default question bank entry */}
+      <Route path="/" element={<QuestionBank />} />
 
       {/* Question Bank Routes */}
       <Route path="/questions" element={<QuestionBank />} />
