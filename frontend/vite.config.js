@@ -1,3 +1,4 @@
+import localApi from "../scripts/local-api.mjs"
 
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
@@ -22,7 +23,7 @@ export default defineConfig({
     new URL('./public', import.meta.url)
   ),
 
-  plugins: [react()],
+  plugins: [react(), localApi()],
 
   css: {
     postcss: {

@@ -6,7 +6,7 @@ The React question bank opens at /. Students can search published questions, fil
 
 Install the root lockfile with `npm ci`. Under `fastapi_backend`, create a Python virtual environment, install `python -m pip install -r requirements.txt`, and copy `.env.example` to a private `.env`. Supply a development PostgreSQL URL. The existing Supabase schema is required. Incremental migrations under `supabase/migrations` assume the core catalogue already exists. Configure server-only Groq settings and the rate secret using the [assistant guide](docs/placement-form-assistant.md).
 
-Run `python -m uvicorn app.main:app --env-file .env --reload --port 8000` from fastapi_backend. Run `npm run dev` from the repository root. Open http://localhost:5173. Leave VITE_API_BASE_URL empty for the same-origin proxy. FastAPI serves interactive API documentation at /docs.
+Run `npm run dev` from the repository root. If port 8000 is free and fastapi_backend has its .venv and .env, Vite starts FastAPI on 127.0.0.1. For manual backend development, run `python -m uvicorn app.main:app --env-file .env --reload --port 8000` from fastapi_backend first. Set `PREPVAULT_SKIP_API=1` to skip automatic startup. Open http://localhost:5173. Leave VITE_API_BASE_URL empty for the same-origin proxy. FastAPI serves interactive API documentation at /docs.
 
 ## Structure
 

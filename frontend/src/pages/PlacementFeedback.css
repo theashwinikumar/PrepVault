@@ -141,3 +141,22 @@
   .share-page h1 span { color: CanvasText; }
   .share-editor:focus-within { outline: 2px solid Highlight; }
 }
+
+/* Keep pointer capture on the same button throughout a press, including touch. */
+.share-voice .speak-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.share-voice .speak-button[aria-pressed=true] {
+  background: #0369a1;
+  border-color: #0369a1;
+  color: white;
+}
+.share-voice #dictation-help { color: #10283b; font-weight: 500; }
+.share-voice .voice-time { font-size: 14px; font-variant-numeric: tabular-nums; }

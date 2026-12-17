@@ -27,6 +27,23 @@ def check(page):
     page.get_by_role("button",name="Record again").click()
     page.get_by_role("button",name="Cancel recording").click()
     expect(field).to_have_value("Earlier round. Trees poocha. hmm trees poocha")
+    previous = field.input_value()
+    mic = page.get_by_role("button", name="Record again")
+    mic.hover()
+    page.mouse.down()
+    expect(page.get_by_role("button", name="Release to stop")).to_be_visible()
+    page.wait_for_timeout(600)
+    page.mouse.move(2, 2)
+    page.mouse.up()
+    expect(field).to_have_value(previous + " Trees poocha.")
+    mic.hover()
+    page.mouse.down()
+    page.wait_for_timeout(500)
+    page.keyboard.press("Escape")
+    page.mouse.up()
+    expect(mic).to_be_visible()
+    expect(field).to_have_value(previous + " Trees poocha.")
+
 
 
 if __name__=="__main__":
