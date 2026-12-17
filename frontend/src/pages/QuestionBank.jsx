@@ -44,7 +44,7 @@ import { slugify } from "../utils/slug";
 import "./QuestionBank.css";
 
 const PAGE_SIZE = 20;
-const retiredFilters = ["difficulty", "type", "question_type", "questionType"];
+const retiredFilters = ["difficulty", "type", "question_type", "questionType", "topic_id", "topic"];
 
 function OceanStat({ icon: Icon, label, value, children }) {
   return (
@@ -78,7 +78,6 @@ export default function QuestionBank() {
   // URL-driven parameters
   const queryParam = searchParams.get("q") || "";
   const selectedSubjectId = searchParams.get("subject_id") || "";
-  const selectedTopicId = searchParams.get("topic_id") || "";
   const companyIdParam = searchParams.get("company_id") || "";
   const legacyCompanyParam = searchParams.get("company") || "";
 
@@ -140,7 +139,6 @@ export default function QuestionBank() {
   // Reference metadata from FastAPI
   const [subjects, setSubjects] = useState([]);
   const [allTopics, setAllTopics] = useState([]);
-  const [subjectTopics, setSubjectTopics] = useState(null);
   const [companies, setCompanies] = useState([]);
   const [overview, setOverview] = useState(null);
   const [metadataError, setMetadataError] = useState("");
@@ -186,24 +184,15 @@ export default function QuestionBank() {
     [subjects]
   );
 
-  const topicMap = useMemo(() => {
-    const merged = [...allTopics, ...(subjectTopics?.items || [])];
-    return Object.fromEntries(merged.map((t) => [t.id, t]));
-  }, [allTopics, subjectTopics]);
+  const topicMap = useMemo(
+    () => Object.fromEntries(allTopics.map(t => [t.id, t])),
+    [allTopics]
+  );
 
   const companyMap = useMemo(
     () => Object.fromEntries(companies.map((c) => [c.id, c])),
     [companies]
   );
-
-  // Topics shown in dropdown: strictly match selected subject when one is selected
-  const availableTopics = useMemo(() => {
-    if (selectedSubjectId) {
-      if (subjectTopics?.id === selectedSubjectId) return subjectTopics.items;
-      return allTopics.filter((t) => t.subject_id === selectedSubjectId);
-    }
-    return allTopics;
-  }, [selectedSubjectId, subjectTopics, allTopics]);
 
   // Update filter URL params and ALWAYS reset to page 1
   const updateFilterParams = useCallback(
@@ -273,23 +262,6 @@ export default function QuestionBank() {
     return () => controller.abort();
   }, [retryTick]);
 
-  // Load subject-specific topics from FastAPI when subject changes
-  useEffect(() => {
-    if (!selectedSubjectId) return undefined;
-
-    const controller = new AbortController();
-    fetchTopics({ subject_id: selectedSubjectId, signal: controller.signal })
-      .then((topicsData) => {
-        setSubjectTopics({ id: selectedSubjectId, items: Array.isArray(topicsData) ? topicsData : [] });
-      })
-      .catch((err) => {
-        if (err?.name === "AbortError") return;
-        setSubjectTopics(null);
-      });
-
-    return () => controller.abort();
-  }, [selectedSubjectId]);
-
   // Debounced search sync (resets page to 1 when search changes)
   const latestQueryParamRef = useRef(queryParam);
   useEffect(() => {
@@ -312,7 +284,6 @@ export default function QuestionBank() {
     () =>
       JSON.stringify({
         subject_id: selectedSubjectId || undefined,
-        topic_id: selectedTopicId || undefined,
         company_id: selectedCompanyId || undefined,
         search: queryParam.trim() || undefined,
         skip: (currentPage - 1) * PAGE_SIZE,
@@ -321,7 +292,6 @@ export default function QuestionBank() {
       }),
     [
       selectedSubjectId,
-      selectedTopicId,
       selectedCompanyId,
       queryParam,
       currentPage,
@@ -335,7 +305,6 @@ export default function QuestionBank() {
 
     fetchPublishedQuestions({
       subject_id: selectedSubjectId || undefined,
-      topic_id: selectedTopicId || undefined,
       company_id: selectedCompanyId || undefined,
       search: queryParam.trim() || undefined,
       skip: (currentPage - 1) * PAGE_SIZE,
@@ -365,7 +334,6 @@ export default function QuestionBank() {
   }, [
     requestKey,
     selectedSubjectId,
-    selectedTopicId,
     selectedCompanyId,
     queryParam,
     currentPage,
@@ -432,7 +400,6 @@ export default function QuestionBank() {
   // Clear all filters
   const handleClearFilters = () => {
     setLocalSearch("");
-    setSubjectTopics(null);
     navigate("/questions", { replace: true });
   };
 
@@ -447,7 +414,6 @@ export default function QuestionBank() {
 
   const activeFiltersCount = [
     Boolean(selectedSubjectId),
-    Boolean(selectedTopicId),
     Boolean(selectedCompanyId),
     selectedStatus !== "all",
     Boolean(queryParam.trim()),
@@ -533,25 +499,8 @@ export default function QuestionBank() {
                   <button
                     type="button"
                     aria-label="Clear subject filter"
-                    onClick={() => {
-                      setSubjectTopics(null);
-                      updateFilterParams({ subject_id: "", topic_id: "" });
-                    }}
+                    onClick={() => updateFilterParams({ subject_id: "" })}
                     className="hover:text-indigo-900"
-                  >
-                    <X className="w-3 h-3" />
-                  </button>
-                </span>
-              )}
-
-              {selectedTopicId && (
-                <span className="inline-flex items-center gap-1 bg-purple-50 text-purple-700 border border-purple-200 px-2.5 py-0.5 rounded-lg font-medium">
-                  Topic: {topicMap[selectedTopicId]?.name || selectedTopicId}
-                  <button
-                    type="button"
-                    aria-label="Clear topic filter"
-                    onClick={() => updateFilterParams({ topic_id: "" })}
-                    className="hover:text-purple-900"
                   >
                     <X className="w-3 h-3" />
                   </button>
@@ -692,11 +641,7 @@ export default function QuestionBank() {
               <select
                 id="filter-subject"
                 value={selectedSubjectId}
-                onChange={(e) => {
-                  const nextSubject = e.target.value;
-                  setSubjectTopics(null);
-                  updateFilterParams({ subject_id: nextSubject, topic_id: "" });
-                }}
+                onChange={e => updateFilterParams({ subject_id: e.target.value })}
                 className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium focus:outline-none focus:ring-1 focus:ring-sky-500 cursor-pointer"
               >
                 <option value="">All Subjects {metadataReady && `(${subjects.length})`}</option>
@@ -708,34 +653,7 @@ export default function QuestionBank() {
               </select>
             </div>
 
-            {/* Filter 2: Topic (dependent on Subject) */}
-            <div className="space-y-2">
-              <label
-                htmlFor="filter-topic"
-                className="text-xs font-bold text-slate-700 uppercase tracking-wider block"
-              >
-                Topic
-              </label>
-              <select
-                id="filter-topic"
-                value={selectedTopicId}
-                onChange={(e) => updateFilterParams({ topic_id: e.target.value })}
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium focus:outline-none focus:ring-1 focus:ring-sky-500 cursor-pointer"
-              >
-                <option value="">
-                  {selectedSubjectId
-                    ? `All Topics in ${subjectMap[selectedSubjectId]?.name || "Subject"} (${availableTopics.length})`
-                    : metadataReady ? `All Topics (${availableTopics.length})` : "All Topics"}
-                </option>
-                {availableTopics.map((topic) => (
-                  <option key={topic.id} value={topic.id}>
-                    {topic.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {/* Filter 3: Company */}
+            {/* Filter 2: Company */}
             <div className="space-y-2">
               <label
                 htmlFor="filter-company"
@@ -1233,36 +1151,13 @@ export default function QuestionBank() {
                 </label>
                 <select id="mobile-subject"
                   value={selectedSubjectId}
-                  onChange={(e) => {
-                    const nextSubject = e.target.value;
-                    setSubjectTopics(null);
-                    updateFilterParams({ subject_id: nextSubject, topic_id: "" });
-                  }}
+                  onChange={e => updateFilterParams({ subject_id: e.target.value })}
                   className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs font-medium"
                 >
                   <option value="">All Subjects</option>
                   {subjects.map((subject) => (
                     <option key={subject.id} value={subject.id}>
                       {subject.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {/* Mobile Topic */}
-              <div className="space-y-1.5">
-                <label htmlFor="mobile-topic" className="text-xs font-bold text-slate-700 uppercase">
-                  Topic
-                </label>
-                <select id="mobile-topic"
-                  value={selectedTopicId}
-                  onChange={(e) => updateFilterParams({ topic_id: e.target.value })}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs font-medium"
-                >
-                  <option value="">All Topics</option>
-                  {availableTopics.map((topic) => (
-                    <option key={topic.id} value={topic.id}>
-                      {topic.name}
                     </option>
                   ))}
                 </select>

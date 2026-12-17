@@ -54,7 +54,9 @@ async function apiGet(path, { params, signal } = {}) {
   }
 
   const queryString = searchParams.toString();
-  const url = `${API_BASE_URL}${path}${queryString ? `?${queryString}` : ""}`;
+  // Vercel adds the collection slash when forwarding to FastAPI.
+  const requestPath = import.meta.env.PROD && !API_BASE_URL ? path.replace(/\/$/, "") : path;
+  const url = `${API_BASE_URL}${requestPath}${queryString ? `?${queryString}` : ""}`;
 
   const response = await fetch(url, {
     method: "GET",

@@ -548,10 +548,10 @@ export default function QuestionDetails() {
               </div>
               <div className="pt-3 border-t border-slate-100">
                 <Link
-                  to={`/questions?subject_id=${question.subject_id}&topic_id=${question.topic_id}`}
+                  to={`/questions?subject_id=${question.subject_id}`}
                   className="text-xs text-sky-600 font-semibold hover:underline"
                 >
-                  Browse more in {topicName} →
+                  Browse more in {subjectName} →
                 </Link>
               </div>
             </div>
