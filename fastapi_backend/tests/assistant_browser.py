@@ -4,29 +4,28 @@ from playwright.sync_api import sync_playwright, expect
 from voice_browser_smoke import check
 
 
-def autofill_and_preview(page):
-    body = {"fields":{"companyName":"Infosys","technicalQuestions":"Trees poocha."},"onlineSections":["General Coding"]}
-    page.route("**/api/voice/autofill", lambda route: route.fulfill(json=body))
-    company = page.locator('[name="companyName"]')
-    page.get_by_text("Student and Placement Drive Details", exact=True).click()
-    company.fill("Manual company")
-    page.get_by_role("button",name="Fill empty fields").click()
-    expect(company).to_have_value("Manual company")
-    technical = page.locator('[name="technicalQuestions"]')
-    expect(technical).to_have_value("Trees poocha.")
-    expect(page.get_by_label("General Coding",exact=True)).to_be_checked()
-    technical.locator("xpath=ancestor::details/summary").click()
-    technical.fill("My corrected question")
-    page.route("**/api/voice/autofill",lambda route:route.fulfill(status=503,json={"detail":"Try later"}))
-    page.get_by_role("button",name="Fill empty fields").click()
-    expect(page.get_by_text("Try later",exact=True)).to_be_visible()
-    expect(technical).to_have_value("My corrected question")
-    expect(page.get_by_text("Response Preview — Not Submitted")).to_have_count(0)
-    narrative = page.locator('[name="experience"]').input_value()
-    page.get_by_role("button",name="Preview response").click()
-    preview = page.get_by_role("status",name="Placement experience response preview")
-    expect(preview).to_contain_text("My corrected question")
-    expect(preview).to_contain_text(narrative)
+def submit_experience(page):
+    requests = []
+
+    def capture(route):
+        requests.append(route.request)
+        route.fulfill(json={"accepted": len(requests) > 1})
+
+    page.route("**/api/feedback", capture)
+    expect(page.locator("form section")).to_have_count(2)
+    expect(page.locator("form input")).to_have_count(7)
+    page.locator('[name="companyName"]').fill("Manual entry")
+    field = page.locator('[name="experience"]')
+    field.fill("SQL joins")
+    button = page.get_by_role("button", name="Submit Experience")
+    button.click()
+    expect(page.get_by_role("alert")).to_be_visible()
+    expect(field).to_have_value("SQL joins")
+    button.click()
+    expect(page.get_by_text("Thank you for sharing your experience!")).to_be_visible()
+    assert len(requests) == 2
+    assert requests[0].headers["idempotency-key"] == requests[1].headers["idempotency-key"]
+    assert requests[0].post_data_json["experience"] == "SQL joins"
 
 
 if __name__ == "__main__":
@@ -36,16 +35,13 @@ if __name__ == "__main__":
         for width in (390,1280):
             page = browser.new_page(viewport={"width":width,"height":800})
             check(page)
-            autofill_and_preview(page)
+            submit_experience(page)
             page.close()
         page = browser.new_page()
         page.goto(os.environ["VOICE_BROWSER_URL"])
-        preview_button = page.get_by_role("button", name="Preview response")
-        preview_button.click()
-        expect(page.get_by_text("Add a recollection or a form detail to preview your response.")).to_be_visible()
-        page.locator('[name="experience"]').fill("Maybe SQL joins, exact question yaad nahi.")
-        preview_button.click()
-        expect(page.get_by_role("status", name="Placement experience response preview")).to_contain_text("Maybe SQL joins, exact question yaad nahi.")
+        page.route("**/api/feedback", lambda route: route.abort())
+        page.get_by_role("button", name="Submit Experience").click()
+        expect(page.locator("textarea:invalid")).to_have_count(1)
         page.close()
         page = browser.new_page()
         page.route("**/api/voice/limits",lambda r:r.fulfill(json={"max_seconds":120,"max_bytes":4000000}))
@@ -53,10 +49,10 @@ if __name__ == "__main__":
         page.goto(os.environ["VOICE_BROWSER_URL"])
         field = page.locator("textarea[name=experience]")
         field.fill("My notes.")
-        page.get_by_role("button",name="Speak your experience").click()
+        page.get_by_role("button",name="Speak").click()
         expect(page.get_by_role("button",name="Pause",exact=True)).to_be_visible()
         page.wait_for_timeout(400)
-        page.get_by_role("button",name="Stop",exact=True).click()
+        page.get_by_role("button",name="Stop Recording",exact=True).click()
         expect(page.get_by_role("button",name="Retry transcription")).to_be_visible()
         expect(field).to_have_value("My notes.")
         page.route("**/api/voice/transcribe",lambda r:r.fulfill(json={"raw_transcript":"SQL joins","uncertain_segments":[]}))
@@ -68,8 +64,7 @@ if __name__ == "__main__":
         page.route("**/api/voice/limits",lambda route:route.fulfill(json={"max_seconds":120,"max_bytes":4000000}))
         page.add_init_script("navigator.mediaDevices.getUserMedia = async () => {throw new DOMException('Denied','NotAllowedError')}")
         page.goto(os.environ["VOICE_BROWSER_URL"])
-        page.get_by_role("button",name="Speak your experience").click()
+        page.get_by_role("button",name="Speak").click()
         expect(page.get_by_text("Microphone permission denied.",exact=False)).to_be_visible()
-        page.get_by_text("Student and Placement Drive Details", exact=True).click()
         page.locator('[name="companyName"]').fill("Manual entry still works")
         browser.close()

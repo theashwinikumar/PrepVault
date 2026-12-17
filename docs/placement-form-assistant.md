@@ -1,16 +1,12 @@
 # Placement form assistant
 
-The /share-experience form previews the student’s own words alongside any fields they choose to fill. A short recollection alone is sufficient. Students can complete the form manually, or describe their experience, choose Fill empty fields, review the populated controls and then preview. Dictation uses the same editable narrative as typing. Autofill only uses supported passages from the narrative and explicitly mentioned online assessment sections. Details without a corresponding form field remain in the narrative. The assistant does not persist a narrative, upload attachments, or submit a Google Form.
+The two sections on /share-experience collect optional student details and a required recollection. POST /api/feedback accepts a JSON submission with a UUID Idempotency-Key. The same key and body can be retried. Only confirmed database writes receive an accepted response.
 
-## Recovery and files
+## Storage and review
 
-Recovered the following from test_Ankit commit 8b07641:
+Before enabling submissions, apply supabase/migrations/20261218000000_placement_submissions.sql with the database owner's approval. The backend needs trusted access to the table. Browser roles have no direct access. The table contains private data. Review pending records through an authorized database connection. No public read route or automatic publication is provided. The existing admin dashboard does not display this queue.
 
-- frontend/public/placement-recorder.js and frontend/src/components/PlacementDictation.jsx for recording, transcription, retry and undo.
-- fastapi_backend/app/services/voice.py and app/routes/voice_routes.py for bounded WAV input, Groq-compatible processing and rate limits.
-- supabase/migrations/20261130000000_voice_usage.sql and the voice unit and browser tests.
-
-The historical placement_extraction.py produced editorial candidates. The new app/services/form_autofill.py adapts its source-quote validation and multilingual instructions to the current form. PlacementAutofill.jsx fills its existing controls. main.py registers the routes and requirements.txt includes httpx. The Vercel permission header allows microphone access on the same origin.
+After the original text is committed, a best-effort background task runs the existing quote-based extraction under the voice quota. It receives the story with known identifiers masked, without the structured fields. Free text may still contain personal information. Check all passages for privacy and accuracy before publication. A missing suggestions value means manual review is needed. Unavailable AI never blocks storage. Voice processing still sends the recording and, in Smart Flow mode, the transcript to configured providers.
 
 ## Local setup
 
@@ -46,7 +42,7 @@ Run `python -m unittest discover -s tests` in fastapi_backend. The tests need a 
 
 When ready to release, apply the quota migration if missing, configure the server-only variables in Render and release FastAPI first. Verify /api/voice/limits at Render. Release the Vercel frontend with the existing /api/:path* rewrite pointing to Render, microphone=(self), and /placement-recorder.js served as JavaScript. The production preview and Vercel both proxy /api to the Render service by default. To test a built frontend against a local backend in PowerShell, set `$env:PREVIEW_API_TARGET="http://127.0.0.1:8000"` before `npm run preview`. Keep VITE_API_BASE_URL empty for the same-origin production proxy. Verify /api/voice/limits, /api/questions/?limit=1, and a short test recording from the Vercel origin. Real-device microphone and multilingual accuracy require consented recordings.
 
-## Verification record
+## Historical verification of the earlier preview workflow
 
 The configured Supabase database has migration `20261130000000_voice_usage`. Row-level security and revoked table privileges for anonymous and authenticated clients were verified. An isolated quota test confirmed HTTP 429 at the configured limit.
 

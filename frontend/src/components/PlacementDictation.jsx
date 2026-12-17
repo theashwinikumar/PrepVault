@@ -66,6 +66,7 @@ export default function PlacementDictation({field,onChange,onBusy}) {
       const result=await api("/transcribe",signal,{method:"POST",body:s.blob});
       if (active.current!==s) return;
       let value=result.raw_transcript;
+      if (!value?.trim()) throw new Error("No speech detected. Cancel and try again or keep typing.");
       let warnings=result.uncertain_segments || [];
       if (s.smart) {
         setStage("formatting");
@@ -111,6 +112,7 @@ export default function PlacementDictation({field,onChange,onBusy}) {
       s.node.port.onmessage=({data})=>{
         if (active.current!==s) return;
         if (data==="stopped") {
+          if (!s.samples) {cancel();setMessage("No audio captured. Try again or type your experience.");return;}
           s.blob=wav(s.chunks,s.samples);s.chunks=[];release(s);processClip(s);return;
         }
         const part=data.subarray(0,Math.min(data.length,max-s.samples));
@@ -146,20 +148,20 @@ export default function PlacementDictation({field,onChange,onBusy}) {
     field.current.value=next;onChange();setLast({...last,value:last.raw});
   }
   const button="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium";
-  return <section aria-label="Voice dictation" className="rounded-lg border border-slate-200 bg-slate-50 p-3 space-y-2">
+  return <div role="group" aria-label="Voice dictation" className="share-voice space-y-2">
     <div className="flex flex-wrap items-center gap-2">
-      {stage==="idle" && <><button type="button" className={button} onClick={start}><Mic size={16} className="inline"/> {last?"Record again":"Speak your experience"}</button>
+      {stage==="idle" && <><button type="button" className={button+" speak-button"} onClick={start}><Mic size={16} className="inline"/> {last?"Record again":"Speak"}</button>
       <select aria-label="Transcription mode" value={smart?"smart":"raw"} onChange={e=>setSmart(e.target.value==="smart")}><option value="smart">Smart Flow</option><option value="raw">Raw transcript</option></select></>}
       {["recording","paused"].includes(stage) && <><span>{stage==="paused"?"Paused":"● Recording"} · {seconds}s</span>
         <span aria-hidden="true" className="flex h-7 items-center gap-px">{levels.map((v,i)=><i key={i} className="w-1 rounded bg-blue-600" style={{height:Math.max(2,v*28)}}/>)}</span>
-        <button type="button" className={button} onClick={pause}>{stage==="paused"?"Resume":"Pause"}</button><button type="button" className={button} onClick={stop}>Stop</button></>}
+        <button type="button" className={button} onClick={pause}>{stage==="paused"?"Resume":"Pause"}</button><button type="button" className={button} onClick={stop}>Stop Recording</button></>}
       {stage==="retry" && <button type="button" className={button} onClick={()=>{onBusy(true);processClip(active.current);}}>Retry transcription</button>}
-      {stage!=="idle" && <button type="button" className={button} onClick={cancel}>Cancel</button>}
+      {stage!=="idle" && <button type="button" className={button} onClick={cancel} aria-label="Cancel recording">Cancel</button>}
     </div>
-    <p className="text-xs text-slate-600">Stopping sends this clip to the configured speech provider. Smart Flow also sends the transcript for formatting. Review your words before sharing.</p>
-    <p role="status">{({starting:"Opening microphone…",stopping:"Finishing recording…",transcribing:"Transcribing your experience…",formatting:"Organizing your thoughts…"})[stage] || message}</p>
+    <p className="text-xs text-slate-600">Stopping sends audio for transcription. Smart Flow also sends the transcript for AI formatting. Avoid speaking personal details.</p>
+    <p role="status">{({recording:"Recording in progress",paused:"Recording paused",starting:"Opening microphone…",stopping:"Finishing recording…",transcribing:"Transcribing your experience…",formatting:"Formatting your transcript…"})[stage] || message}</p>
     {last && <details><summary>Original transcript</summary><p className="whitespace-pre-wrap">{last.raw}</p>
       {last.warnings.length>0 && <p>Please check: {last.warnings.join(" · ")}</p>}
       {last.raw!==last.value && <button type="button" className={button} onClick={undo}>Undo formatting</button>}</details>}
-  </section>;
+  </div>;
 }

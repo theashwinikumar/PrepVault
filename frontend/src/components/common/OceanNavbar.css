@@ -141,7 +141,7 @@
   .ocean-row { padding: 0 16px; gap: 10px; font-size: 14px; }
   .ocean-trigger, .ocean-share { padding-inline: 12px; gap: 6px; }
 }
-@media (max-width: 799px) {
+@media (max-width: 879px) {
   .ocean-row { gap: 6px; padding-inline: 12px; }
   .ocean-brand { margin-right: auto; font-size: 19px; gap: 7px; }
   .ocean-brand img { width: clamp(46px, 16vw, 70px); }
@@ -192,4 +192,18 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .ocean-nav * { transition: none !important; animation: none !important; }
+}
+
+.ocean-share { white-space: nowrap; }
+@media (max-width: 440px) {
+  .ocean-row { gap: 4px; padding-inline: 8px; }
+  .ocean-brand { font-size: 17px; gap: 4px; }
+  .ocean-brand img { width: 46px; }
+  .ocean-share { font-size: 13px; padding-inline: 9px; }
+  .ocean-share svg:last-child { display: none; }
+}
+@media (max-width: 355px) {
+  .ocean-share svg { display: none; }
+  .ocean-share { padding-inline: 6px; }
+  .ocean-brand img { width: 36px; }
 }

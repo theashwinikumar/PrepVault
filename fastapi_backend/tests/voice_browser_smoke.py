@@ -13,19 +13,19 @@ def check(page):
     page.goto(os.getenv("VOICE_BROWSER_URL","http://localhost:5173/share-experience"))
     field=page.locator("textarea[name=experience]")
     field.fill("Earlier round.")
-    for label in ("Speak your experience","Record again"):
+    for label in ("Speak","Record again"):
         page.get_by_role("button",name=label).click()
         page.get_by_role("button",name="Pause",exact=True).click()
         page.get_by_role("button",name="Resume",exact=True).click()
         page.wait_for_timeout(400)
-        page.get_by_role("button",name="Stop",exact=True).click()
+        page.get_by_role("button",name="Stop Recording",exact=True).click()
         expect(page.get_by_role("button",name="Record again")).to_be_visible()
     expect(field).to_have_value("Earlier round. Trees poocha. Trees poocha.")
     page.get_by_text("Original transcript",exact=True).click()
     page.get_by_role("button",name="Undo formatting").click()
     expect(field).to_have_value("Earlier round. Trees poocha. hmm trees poocha")
     page.get_by_role("button",name="Record again").click()
-    page.get_by_role("button",name="Cancel").click()
+    page.get_by_role("button",name="Cancel recording").click()
     expect(field).to_have_value("Earlier round. Trees poocha. hmm trees poocha")
 
 

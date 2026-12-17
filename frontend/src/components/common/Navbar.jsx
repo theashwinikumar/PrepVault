@@ -110,7 +110,7 @@ function OceanHeader({ location: { pathname, search } }) {
   }
 
   useEffect(() => {
-    const breakpoint = matchMedia("(max-width: 799px)");
+    const breakpoint = matchMedia("(max-width: 879px)");
     breakpoint.addEventListener("change", close);
     window.addEventListener("popstate", close);
     return () => {
@@ -169,8 +169,8 @@ function OceanHeader({ location: { pathname, search } }) {
           </div>
         </nav>
         <Link className="ocean-share" to="/share-experience" state={{ from: pathname + search }}
-          aria-current={pathname === "/share-experience" ? "page" : undefined} aria-label="Share Placement Experience" onClick={close}>
-          <Plus size={16} aria-hidden="true" />Share<ArrowUpRight size={16} aria-hidden="true" />
+          aria-current={pathname === "/share-experience" ? "page" : undefined} aria-label="Share Experience" onClick={close}>
+          <Plus size={16} aria-hidden="true" />Share Experience<ArrowUpRight size={16} aria-hidden="true" />
         </Link>
       </div>
     </header>

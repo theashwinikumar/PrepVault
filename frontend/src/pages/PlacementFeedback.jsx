@@ -1,360 +1,152 @@
-import Navbar from "../components/common/Navbar";
-import PlacementAutofill from "../components/PlacementAutofill";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { ArrowLeft, Eye, FileText } from "lucide-react";
+import { ArrowLeft, ArrowRight, CheckCircle2, LoaderCircle, LockKeyhole } from "lucide-react";
+import Navbar from "../components/common/Navbar";
+import Footer from "../components/common/Footer";
+import PlacementAutofill from "../components/PlacementAutofill";
+import { fetchCompanies } from "../services/questionApi";
+import "./PlacementFeedback.css";
 
-const BRANCHES = [
-  "BE-CSE",
-  "BE-ECE",
-  "BE-ISE",
-  "MBA",
-  "MCA",
-  "AInDS & CS-DS",
-  "AIML & CS-ML",
-];
+const endpoint = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "") + "/api/feedback";
+const branches = ["BE-CSE", "BE-ECE", "BE-ISE", "MBA", "MCA", "AInDS & CS-DS", "AIML & CS-ML"];
 
-const ONLINE_SECTIONS = [
-  "Quantitative Aptitude",
-  "Logical Reasoning",
-  "Puzzle-Based Questions",
-  "Coding MCQs",
-  "General Coding",
-];
+function StudentFields() {
+  const [companies, setCompanies] = useState([]);
+  useEffect(() => {
+    const request = new AbortController();
+    fetchCompanies({ signal: request.signal })
+      .then(rows => setCompanies([...new Set(rows.map(row => row.name).filter(Boolean))]))
+      .catch(() => {}); // Suggestions are optional. Manual entry always works.
+    return () => request.abort();
+  }, []);
 
-const inputClass =
-  "mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100";
-
-const PREVIEW_GROUPS = [
-  {
-    title: "Student and Placement Drive Details",
-    fields: [
-      ["email", "College email"],
-      ["branch", "Branch"],
-      ["studentName", "Full name"],
-      ["usn", "USN"],
-      ["companyName", "Company / placement drive"],
-      ["ctcOffered", "CTC offered"],
-    ],
-  },
-  {
-    title: "Placement Experience",
-    fields: [
-      ["experience", "In your own words"],
-      ["onlineSections", "Online assessment sections"],
-      ["aptitudeQuestions", "Aptitude / reasoning / verbal questions"],
-      ["jamDetails", "JAM session"],
-      ["groupDiscussionDetails", "Group discussion"],
-      ["hrInterviewExperience", "Personal / HR interview"],
-    ],
-  },
-  {
-    title: "Technical Database",
-    fields: [
-      ["technicalQuestions", "Technical / domain questions"],
-      ["programmingQuestions", "Programming / domain questions"],
-      ["preferredLanguage", "Preferred programming language"],
-      ["onlineExamPattern", "Online examination pattern"],
-    ],
-  },
-  {
-    title: "Preparation Materials",
-    fields: [
-      ["preparationLinks", "Preparation websites"],
-      ["driveMaterialLinks", "Placement drive resources"],
-      ["attachmentName", "Selected document (not uploaded)"],
-    ],
-  },
-  {
-    title: "Mock Interview Feedback",
-    fields: [
-      ["mockInterviewAttended", "Attended mock interview"],
-      ["mockInterviewHelped", "Did it help?"],
-      ["mockInterviewer", "Conducted by"],
-      ["mockExperience", "Experience / suggestions"],
-    ],
-  },
-];
-
-function TextField({ name, label, type = "text", placeholder }) {
   return (
-    <label className="block text-sm font-medium text-slate-700">
-      {label}
-      <input
-        name={name}
-        type={type}
-        placeholder={placeholder}
-        maxLength={name === "email" ? 150 : 200}
-        className={inputClass}
-      />
-    </label>
+    <section aria-labelledby="student-title">
+      <h2 id="student-title"><span aria-hidden="true">01</span>About Student</h2>
+      <p className="student-hint">Share only the details you’re comfortable providing.</p>
+      <div className="student-fields">
+        <label>College
+          <input name="college" autoComplete="organization" maxLength={200}
+            defaultValue="CMR Institute of Technology, Bengaluru" placeholder="Enter your college" />
+        </label>
+        <label>Email
+          <input name="email" type="email" autoComplete="email" spellCheck={false}
+            maxLength={150} placeholder="Enter your email address" />
+        </label>
+        <label>Branch
+          <input name="branch" list="branches" autoComplete="off" maxLength={200} placeholder="Select or enter your branch" />
+        </label>
+        <datalist id="branches">{branches.map(name => <option key={name} value={name} />)}</datalist>
+        <label>Student Full Name
+          <input name="studentName" autoComplete="name" maxLength={200} placeholder="Enter your full name" />
+        </label>
+        <label>USN
+          <input name="usn" maxLength={200} autoComplete="off" spellCheck={false}
+            onBlur={e => { e.target.value = e.target.value.trim().toUpperCase(); }}
+            placeholder="Enter your university seat number" />
+        </label>
+        <label>Company Name
+          <input name="companyName" list="employers" autoComplete="off" maxLength={200}
+            placeholder="Search or enter company name" />
+        </label>
+        <datalist id="employers">{companies.map(name => <option key={name} value={name} />)}</datalist>
+        <label>What is the CTC offered? <small>Optional</small>
+          <input name="ctcOffered" maxLength={200} placeholder="e.g. 6 LPA, 8.5 LPA, 12–15 LPA" />
+        </label>
+      </div>
+    </section>
   );
-}
-
-function TextArea({ name, label, placeholder = "Share what you remember" }) {
-  return (
-    <label className="block text-sm font-medium text-slate-700">
-      {label}
-      <textarea
-        name={name}
-        rows={4}
-        maxLength={6000}
-        placeholder={placeholder}
-        className={inputClass}
-      />
-    </label>
-  );
-}
-
-function SelectField({ name, label, options }) {
-  return (
-    <label className="block text-sm font-medium text-slate-700">
-      {label}
-      <select name={name} defaultValue="" className={inputClass}>
-        <option value="">Select an option</option>
-        {options.map((option) => (
-          <option key={option} value={option}>{option}</option>
-        ))}
-      </select>
-    </label>
-  );
-}
-
-function Section({title, description, children}) {
-  return <details className="rounded-lg border border-slate-300 bg-white">
-    <summary className="cursor-pointer px-4 py-3 font-semibold">{title}</summary>
-    <div className="grid gap-5 border-t border-slate-200 p-4">{description && <p className="text-sm text-slate-600">{description}</p>}{children}</div>
-  </details>;
 }
 
 export default function PlacementFeedback() {
-  const form = useRef(null);
-  const location = useLocation();
-  const from = location.state?.from;
-  const returnPath =
-    typeof from === "string" &&
-    from.startsWith("/") &&
-    !from.startsWith("//") &&
-    !from.startsWith("/share-experience")
-      ? from
-      : "/";
+  const from = useLocation().state?.from;
+  const returnPath = typeof from === "string" && /^\/(?![/\\]|share-experience)/.test(from) ? from : "/";
+  const [busy, setBusy] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [sent, setSent] = useState(false);
+  const [error, setError] = useState("");
+  const pending = useRef(false);
+  const attempt = useRef(null);
+  const confirmation = useRef(null);
 
-  const [preview, setPreview] = useState(null);
-  const [previewError, setPreviewError] = useState("");
-  const [documentFile, setDocumentFile] = useState(null);
-  const [fileError, setFileError] = useState("");
+  useEffect(() => {
+    if (sent) confirmation.current.focus();
+  }, [sent]);
 
-  function handleDocumentChange(event) {
-    const file = event.target.files?.[0] || null;
-    const allowedExtension = /\.(pdf|doc|docx)$/i;
-    const allowedMime = [
-      "application/pdf",
-      "application/msword",
-      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    ];
-
-    if (file && (
-      !allowedExtension.test(file.name) ||
-      (file.type && !allowedMime.includes(file.type)) ||
-      file.size > 10 * 1024 * 1024
-    )) {
-      event.target.value = "";
-      setDocumentFile(null);
-      setFileError("Choose a PDF, DOC or DOCX document no larger than 10 MB.");
-      return;
-    }
-
-    setDocumentFile(file);
-    setFileError("");
-  }
-
-  function handlePreview(event) {
+  async function submit(event) {
     event.preventDefault();
-    if (fileError) return;
-
-    const formData = new FormData(event.currentTarget);
-    const data = Object.fromEntries(formData.entries());
-    delete data.driveDocument;
-    if (!documentFile && !Object.values(data).some(value => value.trim())) {
-      setPreview(null);
-      setPreviewError("Add a recollection or a form detail to preview your response.");
+    if (busy || pending.current) return;
+    const form = event.currentTarget;
+    const values = Object.fromEntries(new FormData(form));
+    if (!/[\p{L}\p{N}]/u.test(values.experience)) {
+      form.elements.experience.setCustomValidity("Add a topic or a few words about your experience.");
+      form.elements.experience.reportValidity();
       return;
     }
-    setPreviewError("");
-    data.onlineSections = formData.getAll("onlineSections");
-
-    // Frontend prototype only: no API call, upload, or persistent storage.
-    setPreview({
-      ...data,
-      attachmentName: documentFile?.name || "No document selected",
-    });
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    values.usn = values.usn.trim().toUpperCase();
+    const body = JSON.stringify(values);
+    pending.current = true;
+    setSending(true);
+    setError("");
+    try {
+      // A retry after a lost response must not save the same contribution twice.
+      if (attempt.current?.body !== body) attempt.current = { body, id: crypto.randomUUID() };
+      const response = await fetch(endpoint, {
+        method: "POST", body, signal: AbortSignal.timeout(30000),
+        headers: { "Content-Type": "application/json", "Idempotency-Key": attempt.current.id },
+      });
+      const result = await response.json().catch(() => null);
+      if (!response.ok || result?.accepted !== true) {
+        setError(response.status === 422 ? "Check the email and experience, then try again." :
+          "We couldn’t confirm your submission. Your text is still here. Please try again.");
+        return;
+      }
+      attempt.current = null;
+      setSent(true);
+    } catch {
+      setError("We couldn’t confirm your submission. Check your connection and try again.");
+    } finally {
+      pending.current = false;
+      setSending(false);
+    }
   }
 
-  return (
-    <>
+  return <>
     <Navbar />
-    <main id="main-content" tabIndex={-1} className="min-h-screen bg-white px-4 py-8 sm:py-10">
-      <div className="mx-auto max-w-3xl">
-        <Link
-          to={returnPath}
-          className="mb-6 inline-flex items-center gap-2 rounded-lg text-sm font-semibold text-sky-700 hover:text-sky-900 focus:outline-none focus:ring-2 focus:ring-sky-500"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          Back to Website
-        </Link>
-
-        <h1 className="text-3xl font-extrabold tracking-tight">Share your experience</h1>
-        <p className="mb-6 mt-2 text-slate-700">A topic or a rough memory is enough.</p>
-        {preview && (
-          <section
-            role="status"
-            aria-label="Placement experience response preview"
-            className="mb-6 rounded-2xl border border-sky-200 bg-sky-50 p-5 text-sm text-slate-800 shadow-sm sm:p-7"
-          >
-            <h2 className="flex items-center gap-2 text-lg font-bold text-slate-900">
-              <Eye className="h-5 w-5 text-sky-600" />
-              Response Preview — Not Submitted
-            </h2>
-            <p className="mt-2 text-amber-900">
-              This is a temporary on-screen preview only. Your answers have not been saved.
-            </p>
-            <div className="mt-5 space-y-5">
-              {PREVIEW_GROUPS.map((group) => (
-                <div key={group.title} className="rounded-xl border border-sky-100 bg-white p-4">
-                  <h3 className="mb-3 font-semibold text-slate-900">{group.title}</h3>
-                  <dl className="space-y-3">
-                    {group.fields.map(([key, label]) => {
-                      const value = preview[key];
-                      const displayValue = Array.isArray(value)
-                        ? value.join(", ") || "None selected"
-                        : value || "Not provided";
-                      return (
-                        <div key={key} className="grid gap-1 sm:grid-cols-[12rem_minmax(0,1fr)]">
-                          <dt className="text-slate-500">{label}</dt>
-                          <dd className="whitespace-pre-wrap break-words text-slate-900">
-                            {displayValue}
-                          </dd>
-                        </div>
-                      );
-                    })}
-                  </dl>
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
-
-        <form ref={form} onSubmit={handlePreview} className="space-y-6">
-          <PlacementAutofill form={form} />
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
-            <p className="text-sm text-slate-600">
-              Preview stays on this device.
-            </p>
-            {previewError && <p role="alert" className="mt-2 text-sm text-rose-700">{previewError}</p>}
-            <button
-              type="submit"
-              disabled={Boolean(fileError)}
-              className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-sky-600 px-6 py-3 text-sm font-semibold text-white hover:bg-sky-700 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              <FileText className="h-4 w-4" />
-              Preview response
-            </button>
-          </div>
-
-          <Section number="01" title="Student and Placement Drive Details">
-            <TextField name="email" label="College Email" type="email" placeholder="name@cmrit.ac.in" />
-            <SelectField name="branch" label="Branch" options={BRANCHES} />
-            <div className="grid gap-5 sm:grid-cols-2">
-              <TextField name="studentName" label="Student Full Name" />
-              <TextField name="usn" label="USN / University Seat Number" />
-            </div>
-            <TextField name="companyName" label="Company / Placement Drive Name" />
-            <TextField name="ctcOffered" label="CTC Offered" placeholder="e.g. 6 LPA" />
-          </Section>
-
-          <Section
-            number="02"
-            title="Placement Experience"
-            description="Select relevant online-test sections and describe the rounds you attended."
-          >
-            <fieldset>
-              <legend className="text-sm font-medium text-slate-700">
-                Prominent Sections During Online Assessment
-              </legend>
-              <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                {ONLINE_SECTIONS.map((section) => (
-                  <label key={section} className="flex items-start gap-2 text-sm text-slate-700">
-                    <input
-                      type="checkbox"
-                      name="onlineSections"
-                      value={section}
-                      className="mt-0.5 h-4 w-4 accent-sky-600"
-                    />
-                    {section}
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-            <TextArea name="aptitudeQuestions" label="Quantitative Aptitude, Reasoning and Verbal Ability Questions" />
-            <TextArea name="jamDetails" label="JAM Session Details (including topic)" />
-            <TextArea name="groupDiscussionDetails" label="Group Discussion Experience and Topics" />
-            <TextArea name="hrInterviewExperience" label="Personal Interview / HR Round Experience and Questions" />
-          </Section>
-
-          <Section
-            number="03"
-            title="Technical Database"
-            description="Share engineering, MBA or MCA domain questions where relevant."
-          >
-            <TextArea name="technicalQuestions" label="Technical / Domain-Based Questions Asked" />
-            <TextArea name="programmingQuestions" label="Programming / Domain-Based Questions Asked During Selection" />
-            <TextField name="preferredLanguage" label="Preferred Programming Language (if applicable)" placeholder="e.g. Python, Java or C++" />
-            <TextArea name="onlineExamPattern" label="Online Examination Pattern (if any)" />
-          </Section>
-
-          <Section
-            number="04"
-            title="Placement Preparation Materials"
-            description="Provide helpful links or select a test document. Documents are not uploaded in this version."
-          >
-            <TextArea name="preparationLinks" label="Important Website Links for Placement Preparation" placeholder="Paste links, one per line" />
-            <TextArea name="driveMaterialLinks" label="Placement Drive Preparation Links and Resources" placeholder="Paste Google Drive, notes, practice resources, etc." />
-            <label className="block text-sm font-medium text-slate-700">
-              Preparation Document (PDF, DOC, DOCX — maximum 10 MB)
-              <input
-                name="driveDocument"
-                type="file"
-                accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-                onChange={handleDocumentChange}
-                aria-describedby="upload-notice"
-                className="mt-2 block w-full rounded-xl border border-dashed border-slate-300 bg-slate-50 px-3 py-3 text-sm text-slate-600 file:mr-4 file:rounded-lg file:border-0 file:bg-sky-100 file:px-3 file:py-2 file:text-sky-800"
-              />
-              <span id="upload-notice" className="mt-2 block text-xs text-slate-500">
-                File selection is for preview only. No files are uploaded or saved.
-              </span>
-              {fileError && <span role="alert" className="mt-2 block text-xs text-rose-700">{fileError}</span>}
-              {documentFile && <span className="mt-2 block text-xs text-slate-600">Selected: {documentFile.name} (not uploaded)</span>}
-            </label>
-          </Section>
-
-          <Section number="05" title="Mock Interview Feedback">
-            <SelectField name="mockInterviewAttended" label="Did you attend a mock interview?" options={["Yes", "No"]} />
-            <SelectField name="mockInterviewHelped" label="Did the college-level mock interview help you?" options={["Yes", "No", "Maybe"]} />
-            <SelectField
-              name="mockInterviewer"
-              label="Who conducted your mock interview?"
-              options={["Department Faculty", "Professor of Practice", "Training Team", "Other", "NA"]}
-            />
-            <TextArea
-              name="mockExperience"
-              label="Describe Your Mock Interview Experience and Suggestions"
-              placeholder="Share anything you remember about the mock interview."
-            />
-          </Section>
-
+    <main id="main-content" className="share-page" tabIndex={-1}>
+      <Link className="share-back" to={returnPath}><ArrowLeft size={16} aria-hidden="true" /> Back</Link>
+      {sent ? (
+        <div className="share-success" role="status" tabIndex={-1} ref={confirmation}>
+          <CheckCircle2 size={46} aria-hidden="true" />
+          <h1>Thank you for sharing your experience!</h1>
+          <p>Your contribution can help another CMRIT student prepare with confidence.</p>
+          <Link className="share-send" to="/questions">Back to Questions <ArrowRight size={18} /></Link>
+        </div>
+      ) : <>
+        <header>
+          <h1>Share <span>Your Experience</span></h1>
+          <p>What you remember today could help someone succeed tomorrow.</p>
+        </header>
+        <form onSubmit={submit} aria-busy={sending}>
+          <fieldset disabled={sending}>
+            <StudentFields />
+            <section aria-labelledby="story-title">
+              <h2 id="story-title"><span aria-hidden="true">02</span>Share Your Experience</h2>
+              <PlacementAutofill onBusy={setBusy} />
+              <p className="share-private">
+                <LockKeyhole size={16} aria-hidden="true" />
+                Your submission is saved for private review. AI may organize your experience. Leave personal details out of your story.
+              </p>
+              {error && <p role="alert">{error}</p>}
+              <button className="share-send" type="submit" disabled={busy || sending}>
+                {sending ? <>Submitting… <LoaderCircle className="animate-spin" size={18} /></> :
+                  <>Submit Experience <ArrowRight size={18} aria-hidden="true" /></>}
+              </button>
+            </section>
+          </fieldset>
         </form>
-      </div>
-    </main></>
-  );
+      </>}
+    </main>
+    <Footer />
+  </>;
 }
