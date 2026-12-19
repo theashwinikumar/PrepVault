@@ -133,12 +133,18 @@ export default function AdminDashboard() {
           </p>
         </div>
 
-        <Link
-          to="/admin/questions/create"
-          className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-3 rounded-lg font-medium"
-        >
-          + Create Question
-        </Link>
+        <div className="flex flex-wrap gap-3">
+          <Link reloadDocument to="/admin/experiences"
+            className="rounded-lg border border-sky-700 bg-white px-5 py-3 font-semibold text-sky-800 hover:bg-sky-50">
+            Student experiences
+          </Link>
+          <Link
+            to="/admin/questions/create"
+            className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-3 rounded-lg font-medium"
+          >
+            + Create Question
+          </Link>
+        </div>
       </div>
 
       {metadataError && (

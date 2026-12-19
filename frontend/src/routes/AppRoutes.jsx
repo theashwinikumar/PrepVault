@@ -4,6 +4,7 @@ import ImportHistory from "../pages/admin/ImportHistory.jsx";
 
 import QuestionManagement from "../pages/admin/QuestionManagement.jsx";
 import AdminLayout from "../components/admin/AdminLayout.jsx";
+import Experiences from "../pages/admin/Experiences";
 import AdminDashboard from "../pages/admin/AdminDashboard.jsx";
 import { Routes, Route } from "react-router-dom";
 
@@ -52,6 +53,7 @@ export default function AppRoutes() {
       {/* Admin Portal - Existing Functionality Preserved */}
       <Route path="/admin" element={<Admin />} />
      <Route element={<AdminLayout />}>
+  <Route path="/admin/experiences" element={<Experiences />} />
 
   <Route
     path="/admin/preview"

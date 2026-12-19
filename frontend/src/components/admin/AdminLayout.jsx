@@ -7,6 +7,7 @@ import AdminSidebar from "./AdminSidebar";
 import { AdminQuestionProvider } from "../../context/AdminQuestionContext";
 
 const pageTitles = {
+  "/admin/experiences": "Experiences",
   "/admin/preview": "Dashboard",
   "/admin/dashboard": "Dashboard",
   "/admin/questions": "Question Management",
@@ -116,7 +117,7 @@ export default function AdminLayout({ onLogout }) {
 
                   <ShieldCheck size={15} />
 
-                  Live API
+                  {location.pathname === "/admin/experiences" ? "Private access" : "Live API"}
 
                 </div>
 

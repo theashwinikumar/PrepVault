@@ -2,6 +2,7 @@ import { NavLink, Link } from "react-router-dom";
 import {
   GraduationCap,
   LayoutDashboard,
+  MessagesSquare,
   Layers,
   PlusCircle,
   CheckCircle,
@@ -22,6 +23,11 @@ const menuGroups = [
         label: "Dashboard",
         path: "/admin/dashboard",
         icon: LayoutDashboard,
+      },
+      {
+        label: "Experiences",
+        path: "/admin/experiences",
+        icon: MessagesSquare,
       },
     ],
   },
@@ -129,6 +135,7 @@ export default function AdminSidebar({
                   <NavLink
                     key={item.path}
                     to={item.path}
+                    reloadDocument={item.path === "/admin/experiences"}
                     end
                     onClick={onClose}
                     className={({ isActive }) =>

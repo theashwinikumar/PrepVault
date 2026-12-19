@@ -10,7 +10,8 @@ import Clarity from '@microsoft/clarity'
 import { AdminQuestionProvider } from './context/AdminQuestionContext.jsx'
 
 const projectId = import.meta.env.VITE_CLARITY_PROJECT_ID || "x9ngo867az";
-if (projectId) {
+const privateView = /^\/admin\/experiences\/*$/i.test(window.location.pathname);
+if (projectId && !privateView) {
   Clarity.init(projectId);
 }
 
@@ -26,6 +27,6 @@ createRoot(document.getElementById('root')).render(
         </AdminQuestionProvider>
       </BrowserRouter>
     </ErrorBoundary>
-    <Analytics />
+    {!privateView && <Analytics />}
   </StrictMode>,
 )

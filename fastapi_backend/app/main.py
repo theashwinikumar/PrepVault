@@ -5,6 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.routes import (
     voice_routes,
     feedback_routes,
+    experience_admin,
     subject_routes,
     topic_routes,
     company_routes,
@@ -68,3 +69,4 @@ app.include_router(import_routes.router)
 app.include_router(statistics_routes.router)
 app.include_router(voice_routes.router)
 app.include_router(feedback_routes.router)
+app.include_router(experience_admin.router)

@@ -48,9 +48,21 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6334667493688448"
-    crossorigin="anonymous"></script>
+  <script>
+    // Entering Experiences uses a full navigation to isolate private content.
+    if (!/^\/admin\/experiences\/*$/i.test(location.pathname)) {
+      for (const url of [
+        "https://accounts.google.com/gsi/client",
+        "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6334667493688448"
+      ]) {
+        const script = document.createElement("script");
+        script.src = url;
+        script.async = true;
+        if (url.includes("adsbygoogle")) script.crossOrigin = "anonymous";
+        document.head.appendChild(script);
+      }
+    }
+  </script>
 </head>
 
 <body>

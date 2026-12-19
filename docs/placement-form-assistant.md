@@ -4,7 +4,9 @@ The two sections on /share-experience collect optional student details and a req
 
 ## Storage and review
 
-Before enabling submissions, apply supabase/migrations/20261218000000_placement_submissions.sql with the database owner's approval. The backend needs trusted access to the table. Browser roles have no direct access. The table contains private data. Review pending records through an authorized database connection. No public read route or automatic publication is provided. The existing admin dashboard does not display this queue.
+Before enabling submissions, apply supabase/migrations/20261218000000_placement_submissions.sql with the database owner's approval. The backend needs trusted access to the table. Browser roles have no direct access. The table contains private data. Open Admin Dashboard → Student experiences or /admin/experiences. The inbox shows all submissions, including pending records, newest first. Expand a row to see the original story and contact details. No automatic publication is provided.
+
+Set EXPERIENCES_ADMIN_KEY on the FastAPI server to a dedicated random URL-safe value with at least 32 characters. Never put it in VITE variables or commit it. For local development run FastAPI from fastapi_backend with the ignored .env.experiences.local file. Environment variables override the file. Restart the server after rotation. The inbox requires a bearer key for each request, holds it only in page memory, and locks after ten minutes without keyboard or pointer interaction. Use HTTPS in production. Use Lock before leaving a shared device.
 
 After the original text is committed, a best-effort background task runs the existing quote-based extraction under the voice quota. It receives the story with known identifiers masked, without the structured fields. Free text may still contain personal information. Check all passages for privacy and accuracy before publication. A missing suggestions value means manual review is needed. Unavailable AI never blocks storage. Voice processing still sends the recording and, in Smart Flow mode, the transcript to configured providers.
 
